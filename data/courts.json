@@ -1,6 +1,6 @@
 {
   "lipas": {
-    "fetchedAt": "2026-11-16T12:36:17.970Z",
+    "fetchedAt": "2026-11-23T14:20:18.910Z",
     "courts": [
       {
         "id": "101160",
@@ -2745,7 +2745,7 @@
         "amenities": {
           "lighting": null,
           "lightingInfo": null,
-          "freeUse": null,
+          "freeUse": true,
           "schoolUse": true,
           "fieldType": "Katukoripallokenttä",
           "surfaceMaterial": [
@@ -4239,10 +4239,10 @@
         "postalCode": "49400",
         "city": "Hamina",
         "neighborhood": null,
-        "lat": 60.5722931258628,
-        "lon": 27.1981161402776,
+        "lat": 60.57227507434908,
+        "lon": 27.198179885154488,
         "comment": null,
-        "website": "http://www.hamina.fi/fi/Asukkaat/Liikunta%20ja%20vapaa-aika/Liikuntapaikat/",
+        "website": "http://www.hamina.fi/",
         "constructionYear": 1976,
         "owner": "city",
         "admin": "city-sports",
