@@ -42,7 +42,7 @@ beforeEach(() => {
   clearVisited();
 });
 
-test("the homepage explains the service, then offers the map, the list, and location", () => {
+test("the homepage explains the service, then offers the map and the list", () => {
   render(
     <LocaleProvider>
       <FeedbackProvider>
@@ -53,25 +53,38 @@ test("the homepage explains the service, then offers the map, the list, and loca
 
   const main = screen.getByRole("main");
   const pitch = within(main).getByRole("heading", { name: copy.introTitle });
-  const mapLink = within(main).getByRole("link", { name: copy.courtsOnMap });
-  const listLink = within(main).getByRole("link", { name: copy.courtsAsList });
+  const mapLink = within(main).getByRole("link", { name: copy.seeCourtsOnMap });
+  const listLink = within(main).getByRole("link", { name: copy.seeCourtsAsList });
   expect(pitch.compareDocumentPosition(mapLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(mapLink).toHaveAttribute("href", "/kartta");
   expect(listLink).toHaveAttribute("href", "/koripallokentat");
   expect(mapLink.parentElement).toHaveClass("grid-cols-2", "sm:flex-nowrap");
-  expect(mapLink).toHaveClass("w-full", "py-2.5", "min-[26rem]:text-base");
-  expect(listLink).toHaveClass("w-full", "py-2.5", "min-[26rem]:text-base");
+  expect(mapLink).toHaveClass("w-full", "bg-gold", "min-[26rem]:text-base");
+  expect(listLink).toHaveClass("w-full", "bg-gold", "min-[26rem]:text-base");
   expect(screen.getByText(copy.servicePitch)).toBeInTheDocument();
-  const feedback = within(main).getByRole("button", { name: copy.giveFeedback });
-  const source = within(main).getByRole("link", { name: copy.introOpenSourceLink });
-  expect(feedback.compareDocumentPosition(source) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(source).toHaveAttribute("href", "https://github.com/kirkkala/hoopfinder");
-  expect(source).toHaveAttribute("target", "_blank");
-  expect(source.closest("p")).toHaveTextContent(
-    `${copy.introOpenSource} ${copy.introOpenSourceLink}.`,
+  expect(within(main).queryByRole("button", { name: copy.giveFeedback })).not.toBeInTheDocument();
+  const feedback = within(main).getByRole("button", { name: copy.introFutureFeedback });
+  expect(feedback.closest("p")).toHaveTextContent(
+    `${copy.introFutureLead} ${copy.introFutureFeedback} ${copy.introFutureTail}`,
   );
-  expect(screen.getByText(copy.introLocationBenefit)).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: copy.nearMe.idle })).toBeInTheDocument();
+  fireEvent.click(feedback);
+  expect(screen.getByRole("heading", { name: copy.giveFeedback })).toBeInTheDocument();
+  const thanks = within(main).getByRole("heading", { name: "Hoop Finder x @kolkkijokakoriin" });
+  expect(feedback.compareDocumentPosition(thanks) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(within(main).queryByRole("link", { name: /github/i })).not.toBeInTheDocument();
+  expect(within(main).getByText(copy.kolkkiThanksBody)).toBeInTheDocument();
+  // The heading and the follow line both link to the Instagram profile.
+  const instagram = within(main).getAllByRole("link", { name: "@kolkkijokakoriin" });
+  expect(instagram).toHaveLength(2);
+  for (const link of instagram) {
+    expect(link).toHaveAttribute("href", "https://www.instagram.com/kolkkijokakoriin");
+  }
+  expect(within(main).getByText(copy.kolkkiFollow, { exact: false })).toBeInTheDocument();
+  expect(within(main).getByRole("link", { name: copy.kolkkiDonateLink })).toHaveAttribute(
+    "href",
+    "https://www.unicefkerays.fi/fundraisers/tomi-waltari",
+  );
+  expect(screen.queryByRole("button", { name: copy.nearMe.idle })).not.toBeInTheDocument();
   expect(document.cookie).toContain("hoopfinder-visited=1");
   expect(replace).toHaveBeenCalledWith("/?info");
   expect(screen.queryByRole("link", { name: copy.homepage })).not.toBeInTheDocument();

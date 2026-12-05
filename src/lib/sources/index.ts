@@ -9,6 +9,9 @@ export function parseOsmCourtId(id: string): { type: OsmElementType; osmId: stri
   return { type: match[1] as OsmElementType, osmId: match[2] };
 }
 
+/** Tomi Waltari's Unicef fundraiser, linked from the thanks on the home page. */
+export const KOLKKI_FUNDRAISER_URL = "https://www.unicefkerays.fi/fundraisers/tomi-waltari";
+
 /** Digits of a `kolkki-…` court id, or null for any other id. */
 export function kolkkiCourtKey(id: string): string | null {
   return /^kolkki-(\d+)$/.exec(id)?.[1] ?? null;
