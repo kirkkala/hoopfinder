@@ -1,4 +1,6 @@
+import { USER_AGENT } from "@/lib/constants";
 import { type Court, emptyAmenities } from "@/lib/courts";
+import { applyHit, type NominatimHit } from "@/lib/sources/osm-places";
 
 /**
  * Public Google My Maps kept by Kolkki joka koriin. Each one exports as KML without a login.
@@ -26,7 +28,14 @@ const SURFACES: Array<[RegExp, string]> = [
 /** "2 koria", "1 minikori", "4 säädettävää koria", "2 pre-school hoops". */
 const HOOPS = /(\d+)\s*(?:[\p{L}-]+\s+)?[\p{L}-]*(?:kori|hoop)/giu;
 
-export async function getKolkkiCourts(): Promise<Court[]> {
+const REVERSE = "https://nominatim.openstreetmap.org/reverse";
+/** Nominatim allows one request a second. */
+const REVERSE_GAP_MS = 1_100;
+/** Stop asking when Nominatim is down. The hoops left over are tried on the next run. */
+const REVERSE_MAX_FAILURES = 3;
+
+/** `previous` is the last snapshot. Its addresses are reused, so only new hoops are looked up. */
+export async function getKolkkiCourts(previous: Court[] = []): Promise<Court[]> {
   const courts: Court[] = [];
   for (const map of KOLKKI_MAPS) {
     const response = await fetch(`https://www.google.com/maps/d/kml?mid=${map.mid}&forcekml=1`, {
@@ -39,7 +48,83 @@ export async function getKolkkiCourts(): Promise<Court[]> {
     console.log(`Kolkki ${map.city} ${found.length}`);
     courts.push(...found);
   }
-  return courts;
+  return fillPlaces(courts, previous);
+}
+
+/**
+ * A pin has only a position. Nominatim gives the nearest street, district and municipality.
+ * The map's own city and postcode stay when Nominatim has nothing better.
+ */
+async function fillPlaces(courts: Court[], previous: Court[]): Promise<Court[]> {
+  const known = new Map(previous.filter(hasPlace).map((court) => [court.id, court]));
+  const pending = courts.filter((court) => !known.has(court.id)).length;
+  if (pending > 0) console.log(`Nominatim reverse lookup for ${pending} Kolkki hoops`);
+
+  const placed: Court[] = [];
+  let lookups = 0;
+  let failures = 0;
+  for (const court of courts) {
+    const before = known.get(court.id);
+    if (before) {
+      placed.push({
+        ...court,
+        address: before.address,
+        postalCode: court.postalCode ?? before.postalCode,
+        city: before.city,
+        neighborhood: before.neighborhood,
+      });
+      continue;
+    }
+    if (failures >= REVERSE_MAX_FAILURES) {
+      placed.push(court);
+      continue;
+    }
+    if (lookups > 0) await sleep(REVERSE_GAP_MS);
+    lookups += 1;
+    const hit = await reverseLookup(court);
+    if (!hit) {
+      failures += 1;
+      placed.push(court);
+      continue;
+    }
+    failures = 0;
+    const found = applyHit({ ...court, city: null }, hit);
+    placed.push({ ...found, city: found.city ?? court.city });
+  }
+  if (failures >= REVERSE_MAX_FAILURES) {
+    console.warn("Nominatim keeps failing; the remaining Kolkki hoops have no address yet");
+  }
+  return placed;
+}
+
+function hasPlace(court: Court): boolean {
+  return Boolean(court.address || court.neighborhood);
+}
+
+async function reverseLookup(court: Court): Promise<NominatimHit | null> {
+  try {
+    const url = new URL(REVERSE);
+    url.searchParams.set("lat", String(court.lat));
+    url.searchParams.set("lon", String(court.lon));
+    url.searchParams.set("format", "json");
+    url.searchParams.set("addressdetails", "1");
+    url.searchParams.set("accept-language", "fi");
+    url.searchParams.set("zoom", "18");
+    const response = await fetch(url, {
+      headers: { Accept: "application/json", "User-Agent": USER_AGENT },
+      cache: "no-store",
+      signal: AbortSignal.timeout(20_000),
+    });
+    if (!response.ok) return null;
+    const hit = (await response.json()) as NominatimHit;
+    return hit.address ? hit : null;
+  } catch {
+    return null;
+  }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 export function parseKolkkiKml(xml: string, map: Pick<KolkkiMap, "city" | "skipIcons">): Court[] {

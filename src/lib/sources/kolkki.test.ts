@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { getKolkkiCourts, KOLKKI_MAPS, parseKolkkiKml } from "./kolkki";
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -101,18 +102,78 @@ test("leaves out removed and private hoops, by each map's own legend", () => {
   expect(inTampere[1].amenities.surfaceMaterial).toEqual(["sand"]);
 });
 
-test("fetches every map and fails when one comes back empty", async () => {
+function stubMaps(reverse: (url: URL) => Response) {
   vi.spyOn(console, "log").mockImplementation(() => {});
-  const fetchMock = vi.fn(
-    async (_url: string | URL) =>
-      new Response(kml(placemark("Open", "1 kori", "icon-1520-000000", "25,60.2"))),
-  );
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  vi.useFakeTimers();
+  // The first map has two hoops and the second has one.
+  const fetchMock = vi.fn(async (input: string | URL) => {
+    const url = new URL(String(input));
+    if (url.hostname === "nominatim.openstreetmap.org") return reverse(url);
+    return new Response(
+      url.searchParams.get("mid") === KOLKKI_MAPS[0].mid
+        ? kml(
+            placemark("Koulu (00990)", "1 kori", "icon-1520-000000", "25.1,60.2"),
+            placemark("Puisto", "1 kori", "icon-1520-000000", "25.2,60.2"),
+          )
+        : kml(placemark("Kenttä", "1 hoop", "icon-1520-000000", "23.7,61.5")),
+    );
+  });
   vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
 
-  const courts = await getKolkkiCourts();
-  expect(courts.map((court) => court.city)).toEqual(KOLKKI_MAPS.map((map) => map.city));
+async function load(previous?: Parameters<typeof getKolkkiCourts>[0]) {
+  const pending = getKolkkiCourts(previous);
+  await vi.runAllTimersAsync();
+  return pending;
+}
+
+test("fills street, district and municipality from Nominatim for hoops it has not seen", async () => {
+  const fetchMock = stubMaps((url) =>
+    url.searchParams.get("lon") === "25.2"
+      ? Response.json({ error: "Unable to geocode" })
+      : Response.json({
+          address: {
+            road: "Koulutie",
+            house_number: "5",
+            suburb: "Vuosaari",
+            city: "Vantaa",
+            postcode: "01200",
+          },
+        }),
+  );
+
+  const first = await load();
+  expect(first.map((court) => court.city)).toEqual(["Vantaa", "Helsinki", "Vantaa"]);
+  expect(first[0]).toMatchObject({
+    address: "Koulutie 5",
+    neighborhood: "Vuosaari",
+    postalCode: "00990",
+  });
+  expect(first[1]).toMatchObject({ address: null, neighborhood: null, postalCode: null });
+  expect(first[2].postalCode).toBe("01200");
   expect(String(fetchMock.mock.calls[0][0])).toContain(`mid=${KOLKKI_MAPS[0].mid}`);
+  const reverseCalls = () =>
+    fetchMock.mock.calls.filter(([url]) => String(url).includes("/reverse")).length;
+  expect(reverseCalls()).toBe(3);
 
+  fetchMock.mockClear();
+  const second = await load(first);
+  expect(second).toEqual(first);
+  // Only the hoop Nominatim could not place is asked about again.
+  expect(reverseCalls()).toBe(1);
+});
+
+test("keeps the map's city when Nominatim is down, and stops asking", async () => {
+  const fetchMock = stubMaps(() => new Response("busy", { status: 503 }));
+  const courts = await load();
+  expect(courts.map((court) => court.city)).toEqual(["Helsinki", "Helsinki", "Tampere"]);
+  expect(courts.every((court) => court.address === null)).toBe(true);
+  expect(fetchMock).toHaveBeenCalledTimes(5);
+});
+
+test("fails when a map comes back empty", async () => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => new Response(kml())),

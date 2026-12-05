@@ -42,7 +42,7 @@ async function main() {
       ? await fetchOrKeep("OpenStreetMap", getOsmCourts, previous?.osm)
       : keepPrevious("OpenStreetMap", previous?.osm);
   const kolkki = fetchKolkki
-    ? await fetchOrKeep("Kolkki", getKolkkiCourts, previous?.kolkki)
+    ? await fetchOrKeep("Kolkki", () => getKolkkiCourts(previous?.kolkki?.courts), previous?.kolkki)
     : previous?.kolkki;
 
   if (!lipas || !osm) {
