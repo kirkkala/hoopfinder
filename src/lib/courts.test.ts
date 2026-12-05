@@ -17,6 +17,7 @@ import {
   courtPlacementBlocked,
   courtTitle,
   type ExplorerCourt,
+  emailNamePart,
   emptyAmenities,
   focusedCourtHref,
   formatAddress,
@@ -376,4 +377,10 @@ test("treats a court as awaiting email only before the link is opened", () => {
     ),
   ).toBe(false);
   expect(isAwaitingEmail(pin({ id: "1" }))).toBe(false);
+});
+
+test("shows only the name part of a submitter's email", () => {
+  expect(emailNamePart("matti.meikalainen@example.com")).toBe("matti.meikalainen");
+  expect(emailNamePart("@example.com")).toBeNull();
+  expect(emailNamePart(undefined)).toBeNull();
 });

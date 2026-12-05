@@ -51,9 +51,7 @@ const messages = {
   },
   backToMap: { fi: "Näytä kenttä kartalla", en: "Show hoop on the map" },
   dataFrom: { fi: "Kenttädata päivitetty:", en: "Court data updated:" },
-  dataFromSource: { fi: "Rajapintatieto", en: "API information" },
-  dataFetchedAt: { fi: "Tiedot haettu", en: "Data fetched" },
-  addedAt: { fi: "Lisätty", en: "Added" },
+  dataFromSource: { fi: "Kentän tiedot", en: "Court information" },
   betaTooltip: {
     fi: "Beta-versio. Ei valmis, saattaa sisältää bugeja.",
     en: "Beta preview. Not ready yet, might contain bugs.",
@@ -123,8 +121,8 @@ const messages = {
     en: "University of Jyväskylä, Lipas.fi",
   },
   kolkkiCredit: {
-    fi: "Korin on kartoittanut Tomi Waltari, ",
-    en: "Hoop mapped by Tomi Waltari, ",
+    fi: "Tomi Waltari, ",
+    en: "Tomi Waltari, ",
   },
   footerHide: { fi: "Piilota alapalkki", en: "Hide footer" },
   footerShow: { fi: "Näytä alapalkki", en: "Show footer" },
@@ -132,14 +130,7 @@ const messages = {
     fi: "contributors",
     en: "contributors",
   },
-  osmLicenseLead: {
-    fi: "Lisenssi",
-    en: "License",
-  },
-  osmLicense: {
-    fi: "Open Database License",
-    en: "Open Database License",
-  },
+  sourceListing: { fi: "Avaa kenttä lähteessä", en: "Open the court in the source" },
   sourceListAnd: { fi: " ja ", en: " and " },
   sourceCodeOn: { fi: "Lähdekoodi", en: "Source code" },
   giveFeedback: { fi: "Anna palautetta", en: "Give feedback" },
@@ -643,6 +634,10 @@ const messages = {
   sourceSubmitted: {
     fi: "Käyttäjän lisäämä",
     en: "Added by a visitor",
+  },
+  sourceSubmittedBy: {
+    fi: (name: string) => `Käyttäjän ${name} lisäämä`,
+    en: (name: string) => `Added by ${name}`,
   },
   signIn: { fi: "Kirjaudu", en: "Sign in" },
   signOut: { fi: "Kirjaudu ulos", en: "Sign out" },

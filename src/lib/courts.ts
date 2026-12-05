@@ -555,6 +555,11 @@ export function courtPathFromId(id: string): string | null {
   return osm ? `osm/${osm.type}/${osm.osmId}` : null;
 }
 
+/** The part of an email before the @. The address itself is never sent to the page. */
+export function emailNamePart(email: string | null | undefined): string | null {
+  return email?.split("@")[0]?.trim() || null;
+}
+
 /** Numeric id in `submitted_courts`; `submitted-` is only for the merged map list. */
 export function submittedCourtKey(id: string): string {
   return id.startsWith("submitted-") ? id.slice("submitted-".length) : id;
