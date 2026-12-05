@@ -366,6 +366,10 @@ const messages = {
     fi: "Sähköpostiosoitettasi ei näytetä palvelussa. Emme spammaa, mutta saatamme kiittää lisätyistä kuvista.",
     en: "Your email address is not shown in the service. We don't spam, we might thank you for the photos.",
   },
+  photoBy: {
+    fi: (name: string) => `Kuva: ${name}`,
+    en: (name: string) => `Photo: ${name}`,
+  },
   photoChoose: { fi: "Valitse kuva", en: "Choose a photo" },
   photoFileMissing: { fi: "Valitse kuva.", en: "Choose a photo." },
   photoDescription: { fi: "Kuvateksti", en: "Photo description" },
