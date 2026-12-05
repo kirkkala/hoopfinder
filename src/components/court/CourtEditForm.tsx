@@ -28,7 +28,7 @@ export function CourtEditForm({ court, onClose }: { court: Court; onClose: () =>
   const admin = useIsAdmin();
   const catalog = court.source !== "submitted";
   const source = courtSource(court.source);
-  const listingUrl = sourceListingUrl(court.source, court.id);
+  const listingUrl = sourceListingUrl(court.source, court.id) ?? source?.href;
   const [email, setEmail] = useState("");
   const [name, setName] = useState(court.name);
   const [address, setAddress] = useState(court.address ?? "");

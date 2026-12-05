@@ -2,11 +2,14 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Court } from "@/lib/courts";
+import { getKolkkiCourts } from "@/lib/sources/kolkki";
 import { getLipasCourts } from "@/lib/sources/lipas";
 import { getOsmCourts } from "@/lib/sources/osm";
 import { enrichOsmPlaces } from "@/lib/sources/osm-places";
 
 type SourceSnapshot = { fetchedAt: string; courts: Court[] };
+/** Kolkki is optional and only fetched on request, so a weekly refresh never calls Google. */
+type Snapshot = { lipas: SourceSnapshot; osm: SourceSnapshot; kolkki?: SourceSnapshot };
 
 const outFile = join(dirname(fileURLToPath(import.meta.url)), "..", "data", "courts.json");
 
@@ -14,18 +17,20 @@ function parseArgs(argv: string[]) {
   const lipasOnly = argv.includes("--lipas-only");
   const osmOnly = argv.includes("--osm-only");
   const osmPlaces = argv.includes("--osm-places");
-  if ([lipasOnly, osmOnly, osmPlaces].filter(Boolean).length > 1) {
-    throw new Error("Use only one of --lipas-only, --osm-only, --osm-places.");
+  const kolkkiOnly = argv.includes("--kolkki-only");
+  if ([lipasOnly, osmOnly, osmPlaces, kolkkiOnly].filter(Boolean).length > 1) {
+    throw new Error("Use only one of --lipas-only, --osm-only, --osm-places, --kolkki-only.");
   }
   return {
-    fetchLipas: !osmOnly && !osmPlaces,
-    fetchOsm: !lipasOnly && !osmPlaces,
+    fetchLipas: !osmOnly && !osmPlaces && !kolkkiOnly,
+    fetchOsm: !lipasOnly && !osmPlaces && !kolkkiOnly,
+    fetchKolkki: kolkkiOnly,
     osmPlaces,
   };
 }
 
 async function main() {
-  const { fetchLipas, fetchOsm, osmPlaces } = parseArgs(process.argv.slice(2));
+  const { fetchLipas, fetchOsm, fetchKolkki, osmPlaces } = parseArgs(process.argv.slice(2));
   const previous = await readPrevious();
 
   const lipas = fetchLipas
@@ -36,6 +41,9 @@ async function main() {
     : fetchOsm
       ? await fetchOrKeep("OpenStreetMap", getOsmCourts, previous?.osm)
       : keepPrevious("OpenStreetMap", previous?.osm);
+  const kolkki = fetchKolkki
+    ? await fetchOrKeep("Kolkki", getKolkkiCourts, previous?.kolkki)
+    : previous?.kolkki;
 
   if (!lipas || !osm) {
     throw new Error(
@@ -43,11 +51,10 @@ async function main() {
     );
   }
 
-  const next = { lipas: serialize(lipas), osm: serialize(osm) };
-  const nextRaw = formatSnapshot(next);
+  const nextRaw = formatSnapshot({ lipas, osm, kolkki });
   const previousRaw =
     previous?.lipas && previous.osm
-      ? formatSnapshot({ lipas: serialize(previous.lipas), osm: serialize(previous.osm) })
+      ? formatSnapshot({ lipas: previous.lipas, osm: previous.osm, kolkki: previous.kolkki })
       : "";
   if (nextRaw === previousRaw) {
     console.log("No court data changes");
@@ -66,7 +73,9 @@ function serialize(snapshot: SourceSnapshot): SourceSnapshot {
   };
 }
 
-function formatSnapshot(snapshot: { lipas: SourceSnapshot; osm: SourceSnapshot }): string {
+function formatSnapshot({ lipas, osm, kolkki }: Snapshot): string {
+  const snapshot: Snapshot = { lipas: serialize(lipas), osm: serialize(osm) };
+  if (kolkki) snapshot.kolkki = serialize(kolkki);
   return `${JSON.stringify(snapshot, null, 2)}\n`;
 }
 
@@ -134,15 +143,9 @@ async function enrichExistingOsm(
   return { fetchedAt: new Date().toISOString(), courts };
 }
 
-async function readPrevious(): Promise<{
-  lipas?: SourceSnapshot;
-  osm?: SourceSnapshot;
-} | null> {
+async function readPrevious(): Promise<Partial<Snapshot> | null> {
   try {
-    return JSON.parse(await readFile(outFile, "utf8")) as {
-      lipas?: SourceSnapshot;
-      osm?: SourceSnapshot;
-    };
+    return JSON.parse(await readFile(outFile, "utf8")) as Partial<Snapshot>;
   } catch {
     return null;
   }

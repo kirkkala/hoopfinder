@@ -9,6 +9,12 @@ export function parseOsmCourtId(id: string): { type: OsmElementType; osmId: stri
   return { type: match[1] as OsmElementType, osmId: match[2] };
 }
 
+/** Digits of a `kolkki-…` court id, or null for any other id. */
+export function kolkkiCourtKey(id: string): string | null {
+  return /^kolkki-(\d+)$/.exec(id)?.[1] ?? null;
+}
+
+/** Order is priority: a later source only adds courts that the earlier ones do not have. */
 export const COURT_SOURCES = [
   {
     id: "lipas",
@@ -28,6 +34,15 @@ export const COURT_SOURCES = [
       const parsed = parseOsmCourtId(id);
       return parsed ? `https://www.openstreetmap.org/${parsed.type}/${parsed.osmId}` : null;
     },
+  },
+  {
+    id: "kolkki",
+    label: "Kolkki joka koriin",
+    shortLabel: "Kolkki",
+    href: "https://www.instagram.com/kolkkijokakoriin",
+    required: false,
+    // A My Maps pin has no address of its own to link to.
+    listingUrl: (_id: string) => null,
   },
 ] as const;
 

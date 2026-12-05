@@ -122,6 +122,10 @@ const messages = {
     fi: "Jyväskylän yliopisto, Lipas.fi",
     en: "University of Jyväskylä, Lipas.fi",
   },
+  kolkkiCredit: {
+    fi: "Korin on kartoittanut Tomi Waltari, ",
+    en: "Hoop mapped by Tomi Waltari, ",
+  },
   footerHide: { fi: "Piilota alapalkki", en: "Hide footer" },
   footerShow: { fi: "Näytä alapalkki", en: "Show footer" },
   osmContributors: {

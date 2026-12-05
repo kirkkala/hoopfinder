@@ -139,6 +139,10 @@ export function CourtDetails({
   const dimensions =
     amenities.lengthM && amenities.widthM ? `${amenities.lengthM} × ${amenities.widthM} m` : null;
   const osmSources = (court.hidden ?? []).filter((item) => item.source === "osm");
+  const kolkki =
+    court.source === "kolkki" || court.hidden?.some((item) => item.source === "kolkki")
+      ? courtSource("kolkki")
+      : undefined;
 
   return (
     <div className="flex min-h-dvh flex-col bg-asphalt">
@@ -605,7 +609,7 @@ export function CourtDetails({
                           ) : null}
                         </p>
                       ) : null}
-                      {court.source === "osm" || osmSources.length > 0 || listingUrl ? (
+                      {court.source === "osm" || osmSources.length > 0 || listingUrl || kolkki ? (
                         <ul>
                           {court.source === "osm" || osmSources.length > 0 ? (
                             <li className="text-sm leading-5 text-ink-muted">
@@ -640,6 +644,19 @@ export function CourtDetails({
                             const href = sourceListingUrl(item.source, item.id);
                             return href ? <SourceLink key={item.id} href={href} /> : null;
                           })}
+                          {kolkki ? (
+                            <li className="text-sm leading-5 text-ink-muted">
+                              {copy.kolkkiCredit}{" "}
+                              <a
+                                href={kolkki.href}
+                                className="text-gold hover:text-white"
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                @kolkkijokakoriin
+                              </a>
+                            </li>
+                          ) : null}
                         </ul>
                       ) : null}
                       {sourceFetchedAt ? (

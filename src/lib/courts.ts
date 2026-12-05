@@ -2,7 +2,7 @@ import { COURT_INDEX_PATH, MAP_PATH } from "@/lib/constants";
 import { type Copy, getCopy } from "@/lib/copy";
 import type { Coordinates } from "@/lib/geo";
 import { haversineKm } from "@/lib/geo";
-import { type CourtSourceId, parseOsmCourtId } from "@/lib/sources";
+import { type CourtSourceId, kolkkiCourtKey, parseOsmCourtId } from "@/lib/sources";
 
 export type Court = {
   id: string;
@@ -162,7 +162,8 @@ function spotsOf(court: Coordinates & { nearby?: Coordinates[] }): Coordinates[]
 
 /**
  * One pin when two sources describe the same pad.
- * Visitor data wins over LIPAS, and LIPAS wins over OSM, whatever order the batches are in.
+ * Visitor data wins over LIPAS, LIPAS over OSM, and OSM over Kolkki,
+ * whatever order the batches are in.
  * Same-registry ids stay separate: adjacent pads are grouped later, not deleted here.
  * An OSM node and a way on the same spot are one court.
  */
@@ -204,8 +205,9 @@ function preferCourt(a: Court, b: Court): Court {
 }
 
 function sourceRank(court: Court): number {
-  if (court.source === "submitted") return 2;
-  if (court.source === "lipas") return 1;
+  if (court.source === "submitted") return 3;
+  if (court.source === "lipas") return 2;
+  if (court.source === "osm") return 1;
   return 0;
 }
 
@@ -532,6 +534,8 @@ function courtSegments(court: Pick<ExplorerCourt, "id" | "source">): string[] {
     }
     case "lipas":
       return ["lipas", court.id];
+    case "kolkki":
+      return ["kolkki", kolkkiCourtKey(court.id) ?? court.id];
     case "pending":
     case "submitted":
       return ["submitted", submittedCourtKey(court.id)];
@@ -545,6 +549,8 @@ export function courtPathFromId(id: string): string | null {
     const key = id.slice("submitted-".length);
     return /^\d+$/.test(key) ? `submitted/${key}` : null;
   }
+  const kolkki = kolkkiCourtKey(id);
+  if (kolkki) return `kolkki/${kolkki}`;
   const osm = parseOsmCourtId(id);
   return osm ? `osm/${osm.type}/${osm.osmId}` : null;
 }
@@ -604,8 +610,8 @@ export function citySlug(city: string | null | undefined): string {
 }
 
 /**
- * Short public id. The letter keeps LIPAS, OSM, and visitor numbers apart.
- * `l` LIPAS, `n` node, `w` way, `r` relation, `s` submitted.
+ * Short public id. The letter keeps LIPAS, OSM, Kolkki, and visitor numbers apart.
+ * `l` LIPAS, `n` node, `w` way, `r` relation, `k` Kolkki, `s` submitted.
  */
 export function publicCourtId(court: Pick<ExplorerCourt, "id" | "source">): string | null {
   switch (court.source) {
@@ -617,6 +623,10 @@ export function publicCourtId(court: Pick<ExplorerCourt, "id" | "source">): stri
       const prefix = osm.type === "node" ? "n" : osm.type === "way" ? "w" : "r";
       return `${prefix}${osm.osmId}`;
     }
+    case "kolkki": {
+      const key = kolkkiCourtKey(court.id);
+      return key ? `k${key}` : null;
+    }
     case "pending":
     case "submitted": {
       const key = submittedCourtKey(court.id);
@@ -627,7 +637,7 @@ export function publicCourtId(court: Pick<ExplorerCourt, "id" | "source">): stri
 
 /** Source id for a public court segment, or null when the segment is not one. */
 export function courtIdFromPublicId(publicId: string): string | null {
-  const match = /^([lnwrs])(\d+)$/.exec(publicId);
+  const match = /^([lnwrks])(\d+)$/.exec(publicId);
   if (!match) return null;
   const prefix = match[1];
   const num = match[2];
@@ -640,6 +650,8 @@ export function courtIdFromPublicId(publicId: string): string | null {
       return `way-${num}`;
     case "r":
       return `relation-${num}`;
+    case "k":
+      return `kolkki-${num}`;
     case "s":
       return `submitted-${num}`;
     default:
@@ -721,8 +733,16 @@ export function parseCourtPath(segments: string[]): "index" | { id: string } | n
       : null;
   }
   if (segments.length === 1) {
-    return segments[0] === "lipas" || segments[0] === "osm" || isOsmType(segments[0])
+    return segments[0] === "lipas" ||
+      segments[0] === "osm" ||
+      segments[0] === "kolkki" ||
+      isOsmType(segments[0])
       ? "index"
+      : null;
+  }
+  if (segments[0] === "kolkki") {
+    return segments.length === 2 && /^\d+$/.test(segments[1])
+      ? { id: `kolkki-${segments[1]}` }
       : null;
   }
   if (segments[0] === "lipas") {
