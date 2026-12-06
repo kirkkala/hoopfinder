@@ -181,6 +181,7 @@ test("a visitor can open the correction form from the court page", () => {
   const dialog = screen.getByRole("dialog", { name: copy.suggestContribute });
   expect(within(dialog).getByText(copy.suggestHoopHeightLead)).toBeInTheDocument();
   expect(within(dialog).getByText(copy.lipasEditSource, { exact: false })).toBeInTheDocument();
+  expect(within(dialog).getByText(copy.lipasEditAfter, { exact: false })).toBeInTheDocument();
   expect(within(dialog).getByRole("link", { name: "lipas.fi/liikuntapaikat/1" })).toHaveAttribute(
     "href",
     "https://www.lipas.fi/liikuntapaikat/1",
@@ -205,6 +206,27 @@ test("a visitor-added court says so in the form", () => {
   const dialog = screen.getByRole("dialog", { name: copy.suggestContribute });
   expect(within(dialog).getByText(copy.suggestEditSubmitted)).toBeInTheDocument();
   expect(within(dialog).queryByText(copy.suggestHoopHeightLead)).not.toBeInTheDocument();
+});
+
+test("a Kolkki court opens the full form and does not send the visitor to a source", () => {
+  render(
+    <CourtDetails
+      court={{ ...court, id: "kolkki-60148462488518", source: "kolkki" }}
+      fetchedAtBySource={{}}
+      sourceFetchedAt={null}
+      photos={[]}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: copy.suggestContribute }));
+
+  const dialog = screen.getByRole("dialog", { name: copy.suggestContribute });
+  expect(within(dialog).getByText(copy.suggestEditKolkki)).toBeInTheDocument();
+  expect(within(dialog).queryByText(copy.catalogEditAfter, { exact: false })).toBeNull();
+  expect(within(dialog).queryByText(copy.suggestHoopHeightLead)).not.toBeInTheDocument();
+  expect(within(dialog).getByRole("textbox", { name: field(copy.addCourtName) })).toHaveValue(
+    court.name,
+  );
 });
 
 test("a confirmation link opened after publish says the change is already live", () => {

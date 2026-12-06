@@ -54,6 +54,14 @@ export type Court = {
   nearby?: Coordinates[];
 };
 
+/**
+ * Whether a visitor can correct every fact here.
+ * LIPAS and OSM are fixed at the source. A Kolkki pin has no source a visitor can edit.
+ */
+export function isFullyEditable(court: Pick<Court, "source">): boolean {
+  return court.source === "submitted" || court.source === "kolkki";
+}
+
 export type ExplorerCourt = {
   id: string;
   name: string;

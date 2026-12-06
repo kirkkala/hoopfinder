@@ -547,6 +547,10 @@ const messages = {
     fi: "Tämä kenttä on käyttäjän lisäämä, voit muokata tietoja jos havaitsit niissä puutteita.",
     en: "This court was added by a visitor, edit the information if you noticed any mistakes",
   },
+  suggestEditKolkki: {
+    fi: "Tämän kentän on kartoittanut Tomi Waltari Kolkki joka koriin -projektissaan. Voit korjata tai täydentää tietoja Hoop Finderiin, ylläpito tarkistaa muutokset.",
+    en: "This court was mapped by Tomi Waltari in his Kolkki joka koriin project. Correct or complete the details to Hoop Finder and an admin will review the change suggestions.",
+  },
   fieldSuggestion: { fi: "Ehdotus", en: "Suggestion" },
   suggestEditSavedTitle: { fi: "Tallennettu", en: "Saved" },
   suggestEditSaved: { fi: "Muutos on nyt julkaistu.", en: "The change is published." },
@@ -563,6 +567,10 @@ const messages = {
   lipasEditSource: {
     fi: "Jyväskylän yliopiston Lipas.fi",
     en: "University of Jyväskylä, Lipas.fi",
+  },
+  lipasEditAfter: {
+    fi: "palvelusta. Jos tiedoissa on virheitä tai puutteita, ilmoita niistä Jyväskylän Yliopistolle Lipas-palvelussa:",
+    en: "service. If something is wrong or missing, let University of Jyväskylä Lipas administrators know:",
   },
   catalogEditBefore: {
     fi: "Kentän tiedot on haettu",
