@@ -1,6 +1,6 @@
 {
   "lipas": {
-    "fetchedAt": "2026-11-23T14:20:18.910Z",
+    "fetchedAt": "2026-12-07T14:59:08.612Z",
     "courts": [
       {
         "id": "101160",
@@ -2386,8 +2386,8 @@
       {
         "id": "513991",
         "source": "lipas",
-        "name": "Torpinkylän koulun koripallokenttä",
-        "nameFi": "Torpinkylän koulun koripallokenttä",
+        "name": "Torpinkylän yhteismaiden koripallokenttä",
+        "nameFi": "Torpinkylän yhteismaiden koripallokenttä",
         "status": "active",
         "address": "Opintioe 10",
         "postalCode": "07550",
@@ -2396,10 +2396,10 @@
         "lat": 60.6188470954105,
         "lon": 25.5087256955214,
         "comment": null,
-        "website": "http://www.pukkila.fi/",
+        "website": null,
         "constructionYear": null,
-        "owner": "city",
-        "admin": "city-sports",
+        "owner": "unknown",
+        "admin": "unknown",
         "amenities": {
           "lighting": null,
           "lightingInfo": null,
@@ -7080,8 +7080,8 @@
       {
         "id": "523544",
         "source": "lipas",
-        "name": "Sepon koulu basketball court",
-        "nameFi": "Sepon koulun koripallokenttä",
+        "name": "Pohjois-Tapiolan koulu basketball court",
+        "nameFi": "Pohjois-Tapiolan koulun koripallokenttä",
         "status": "active",
         "address": "Sepontie 2",
         "postalCode": "02130",
@@ -8828,7 +8828,7 @@
         "website": "https://www.tuusula.fi/sivu.tmpl?sivu_id=2926",
         "constructionYear": null,
         "owner": "city",
-        "admin": "city-sports",
+        "admin": "city-technical-services",
         "amenities": {
           "lighting": true,
           "lightingInfo": null,
@@ -9000,10 +9000,10 @@
         "name": "Lahelan Toukkapuiston lähiliikuntapaikan katukorikenttä",
         "nameFi": "Lahelan Toukkapuiston lähiliikuntapaikan katukorikenttä",
         "status": "active",
-        "address": "Ritariperhosekuja",
+        "address": "Ritariperhosenkuja",
         "postalCode": "04330",
         "city": "Tuusula",
-        "neighborhood": null,
+        "neighborhood": "Lahela",
         "lat": 60.39554626937636,
         "lon": 24.97869540803074,
         "comment": null,
