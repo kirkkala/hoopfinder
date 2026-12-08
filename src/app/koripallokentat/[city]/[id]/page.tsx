@@ -16,6 +16,7 @@ import {
   courtIdFromPublicId,
   courtOgHref,
   courtTitle,
+  emailNamePart,
   formatAddress,
   isAwaitingEmail,
   listingCity,
@@ -114,7 +115,7 @@ export default async function CourtPage({
         fetchedAtBySource={fetchedAtBySource}
         sourceFetchedAt={resolved.sourceFetchedAt}
         photos={photos}
-        visitorEmail={isAdmin && resolved.email ? resolved.email : null}
+        submitterName={emailNamePart(resolved.email)}
         pendingEdits={pendingEdits}
         cityName={cityName}
         cityUnknown={cityName === null}

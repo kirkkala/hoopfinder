@@ -57,3 +57,42 @@ test("prefills the email from a photo this browser already uploaded", () => {
   if (!(email instanceof HTMLInputElement)) throw new Error("missing email field");
   expect(email.value).toBe("player@example.com");
 });
+
+test("credits the uploader under the photo caption", () => {
+  // The carousel asks the browser for these, and jsdom has none of them.
+  const observer = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  vi.stubGlobal("ResizeObserver", observer);
+  vi.stubGlobal("IntersectionObserver", observer);
+
+  render(
+    <LocaleProvider>
+      <AdminProvider isAdmin={false}>
+        <CourtGallery
+          courtId="1"
+          courtName="Kallio"
+          photos={[
+            {
+              id: "a",
+              url: "/courts/lipas/1/photos/a",
+              thumbUrl: "/courts/lipas/1/photos/a?thumb=1",
+              description: "Iltavalossa",
+              uploader: "matti.meikalainen",
+            },
+          ]}
+        />
+      </AdminProvider>
+    </LocaleProvider>,
+  );
+
+  expect(screen.getByText("Iltavalossa")).toBeInTheDocument();
+  expect(screen.getByText(copy.photoBy("matti.meikalainen"))).toBeInTheDocument();
+});

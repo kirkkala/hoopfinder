@@ -87,10 +87,47 @@ test("a Lipas court cites Jyväskylän yliopisto, Lipas.fi", () => {
   expect(main).not.toBeNull();
   if (!main) return;
 
-  expect(within(main).getByRole("link", { name: copy.lipasCredit })).toHaveAttribute(
-    "href",
-    "https://www.lipas.fi",
+  expect(within(main).getByText(copy.lipasCredit)).toBeInTheDocument();
+  expect(
+    within(main).getByRole("link", {
+      name: `${copy.sourceListing}: lipas.fi/liikuntapaikat/${court.id}`,
+    }),
+  ).toHaveAttribute("href", `https://www.lipas.fi/liikuntapaikat/${court.id}`);
+});
+
+test("each source is one line, and Kolkki is credited the same way with or without others", () => {
+  const osm = { ...court, id: "way-9", source: "osm" as const };
+  const node = { ...court, id: "node-2", source: "osm" as const };
+  const kolkki = { ...court, id: "kolkki-60202952516070", source: "kolkki" as const };
+  const { unmount } = render(
+    <CourtDetails
+      court={{ ...osm, hidden: [node, kolkki] }}
+      fetchedAtBySource={{}}
+      sourceFetchedAt={null}
+      photos={[]}
+    />,
   );
+
+  const main = screen.getByRole("heading", { level: 1 }).closest("main") as HTMLElement;
+  expect(within(main).getByText(/© OpenStreetMap/)).toBeInTheDocument();
+  const listings = within(main).getAllByRole("link", {
+    name: new RegExp(`^${copy.sourceListing}: openstreetmap.org/`),
+  });
+  expect(listings.map((link) => link.getAttribute("href"))).toEqual([
+    "https://www.openstreetmap.org/way/9",
+    "https://www.openstreetmap.org/node/2",
+  ]);
+  expect(within(main).getByText(copy.kolkkiCredit.trim(), { exact: false })).toBeInTheDocument();
+  expect(within(main).getByRole("link", { name: "@kolkkijokakoriin" })).toHaveAttribute(
+    "href",
+    "https://www.instagram.com/kolkkijokakoriin",
+  );
+  unmount();
+
+  render(<CourtDetails court={kolkki} fetchedAtBySource={{}} sourceFetchedAt={null} photos={[]} />);
+  const own = screen.getByRole("heading", { level: 1 }).closest("main") as HTMLElement;
+  expect(within(own).getByText(copy.kolkkiCredit.trim(), { exact: false })).toBeInTheDocument();
+  expect(within(own).queryByText(/© OpenStreetMap/)).toBeNull();
 });
 
 test("a court page links to this court on the map under the minimap", () => {
@@ -144,6 +181,7 @@ test("a visitor can open the correction form from the court page", () => {
   const dialog = screen.getByRole("dialog", { name: copy.suggestContribute });
   expect(within(dialog).getByText(copy.suggestHoopHeightLead)).toBeInTheDocument();
   expect(within(dialog).getByText(copy.lipasEditSource, { exact: false })).toBeInTheDocument();
+  expect(within(dialog).getByText(copy.lipasEditAfter, { exact: false })).toBeInTheDocument();
   expect(within(dialog).getByRole("link", { name: "lipas.fi/liikuntapaikat/1" })).toHaveAttribute(
     "href",
     "https://www.lipas.fi/liikuntapaikat/1",
@@ -168,6 +206,27 @@ test("a visitor-added court says so in the form", () => {
   const dialog = screen.getByRole("dialog", { name: copy.suggestContribute });
   expect(within(dialog).getByText(copy.suggestEditSubmitted)).toBeInTheDocument();
   expect(within(dialog).queryByText(copy.suggestHoopHeightLead)).not.toBeInTheDocument();
+});
+
+test("a Kolkki court opens the full form and does not send the visitor to a source", () => {
+  render(
+    <CourtDetails
+      court={{ ...court, id: "kolkki-60148462488518", source: "kolkki" }}
+      fetchedAtBySource={{}}
+      sourceFetchedAt={null}
+      photos={[]}
+    />,
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: copy.suggestContribute }));
+
+  const dialog = screen.getByRole("dialog", { name: copy.suggestContribute });
+  expect(within(dialog).getByText(copy.suggestEditKolkki)).toBeInTheDocument();
+  expect(within(dialog).queryByText(copy.catalogEditAfter, { exact: false })).toBeNull();
+  expect(within(dialog).queryByText(copy.suggestHoopHeightLead)).not.toBeInTheDocument();
+  expect(within(dialog).getByRole("textbox", { name: field(copy.addCourtName) })).toHaveValue(
+    court.name,
+  );
 });
 
 test("a confirmation link opened after publish says the change is already live", () => {
@@ -215,3 +274,33 @@ test("an admin reviews a suggestion on the court and uses the same form", () => 
 function field(label: string) {
   return new RegExp(label);
 }
+
+test("a submitted court names the submitter without the email address", () => {
+  render(
+    <CourtDetails
+      court={{ ...court, id: "submitted-7", source: "submitted" }}
+      fetchedAtBySource={{}}
+      sourceFetchedAt="2026-10-09T08:12:00.000Z"
+      photos={[]}
+      submitterName="matti.meikalainen"
+    />,
+  );
+
+  expect(screen.getByText("Käyttäjän matti.meikalainen lisäämä")).toBeInTheDocument();
+  expect(screen.queryByText("9.10.2026", { exact: false })).not.toBeInTheDocument();
+  expect(screen.queryByText(/@/)).not.toBeInTheDocument();
+  expect(document.querySelector('a[href^="mailto:"]')).toBeNull();
+});
+
+test("a catalog court lists its sources without a fetch date", () => {
+  render(
+    <CourtDetails
+      court={court}
+      fetchedAtBySource={{}}
+      sourceFetchedAt="2026-11-23T14:20:00.000Z"
+      photos={[]}
+    />,
+  );
+  expect(screen.getByText(copy.lipasCredit)).toBeInTheDocument();
+  expect(screen.queryByText("23.11.2026", { exact: false })).not.toBeInTheDocument();
+});

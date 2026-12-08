@@ -51,9 +51,7 @@ const messages = {
   },
   backToMap: { fi: "Näytä kenttä kartalla", en: "Show hoop on the map" },
   dataFrom: { fi: "Kenttädata päivitetty:", en: "Court data updated:" },
-  dataFromSource: { fi: "Rajapintatieto", en: "API information" },
-  dataFetchedAt: { fi: "Tiedot haettu", en: "Data fetched" },
-  addedAt: { fi: "Lisätty", en: "Added" },
+  dataFromSource: { fi: "Kentän tiedot", en: "Court information" },
   betaTooltip: {
     fi: "Beta-versio. Ei valmis, saattaa sisältää bugeja.",
     en: "Beta preview. Not ready yet, might contain bugs.",
@@ -61,47 +59,45 @@ const messages = {
   language: { fi: "Language", en: "Language" },
   menu: { fi: "Valikko", en: "Menu" },
   homepage: { fi: "Etusivu", en: "Home" },
-  introTitle: { fi: "Koripallokentät suomessa", en: "Basketball courts in Finland" },
+  introTitle: {
+    fi: "Hoop Finder - Koripallokentät suomessa",
+    en: "Hoop Finder - Basketball courts in Finland",
+  },
   servicePitch: {
-    fi: "Hoop Finderista löytyy kaikki Suomen vapaassa käytössä olevat ulko- ja katukoripallokentät sekä korit. Jokaisesta kentästä on listattu tarkempia tietoja sekä käyttäjien lisäämiä kuvia kuvagalleriassa.",
-    en: "Hoop Finder has all freely available outdoor and street basketball courts & hoops in Finland, on the map and by city. Each court has details and photos from users in the photo gallery.",
-  },
-  introExploreTitle: { fi: "Tutustu palveluun", en: "Explore the service" },
-  introLocationBenefit: {
-    fi: "Salli sijainti, niin näet kentät lähelläsi.",
-    en: "Allow location tracking to see hoops near you.",
-  },
-  introLocationOptional: {
-    fi: "Voit toki käyttää palvelua ilman sijainnin jakamistakin.",
-    en: "You can of course use the service without sharing your location.",
-  },
-  introLocationGranted: {
-    fi: "Olet sallinut paikantamisen, näet kentät lähelläsi.",
-    en: "You have allowed location tracking, you can see hoops near you.",
+    fi: "Löydä lähin kori ja lähde heittämään! Hoop Finder kokoaa Suomen ulkokentät ja vapaassa käytössä olevat korit ja niiden tiedot yhteen paikkaan.",
+    en: "Find the nearest hoop and go shoot! Hoop Finder brings Finland's outdoor courts and free-to-use hoops and their detail information into one place.",
   },
   introCreatedByTitle: {
-    fi: "Lisää tietoa palvelusta",
-    en: "Add information about the service",
+    fi: "Mikä tämä palvelu on?",
+    en: "What is this service",
   },
   introCreatedBy1: {
-    fi: "teki sivuston harrasteprojektina syksyllä 2026. Kenttien tiedot haetaan avoimista rajapinnoista sekä käyttäjien itse lisäämistä kenttien tiedoista. Palveluun voi myös lisätä kuvia kentistä.",
+    fi: "toteutti sivuston omana harrasteprojektinaan 2026 kun mistään ei löytynyt yhtä paikkaa joka listaisi kaikki Suomen koripallokenttät selkeästi. Kenttien tiedot on tuotu avoimista rajapinnoista sekä käyttäjien itse lisäämistä kenttien tiedoista. Palveluun voi myös lisätä kuvia kentistä.",
     en: "built this site as a side project in the fall of 2026. The court data is fetched from open APIs and users can add missing court data and photos of the courts.",
   },
   introMotivation: {
-    fi: "Motivaationa sivuston toteutukselle oli yksi paikka mistä löytyy kaikki suomen ulkokoripallokentät ja tätä kautta koripallosta kiinnostuneet ulos liikkumaan enemmän koripallon kanssa.",
-    en: "The motivation for building this site was to have one place where all outdoor basketball courts in Finland can be found and through this get people interested in basketball out of the house and moving more with a basketball.",
+    fi: "Motivaationa sivuston toteutukselle on yksi paikka mistä löytyy kaikki suomen ulkokoripallokentät ja tätä kautta koripallosta kiinnostuneet ulos liikkumaan enemmän koripallon kanssa.",
+    en: "The motivation for building this site is to have one place where all outdoor basketball courts in Finland can be found and through this get people interested in basketball out of the house and moving more with a basketball.",
   },
-  introFutureOfTheApp: {
-    fi: "Palvelua kehitetään jatkuvasti, palaute ja kehitysideat otetaan ilolla vastaan!",
-    en: "The service is developed continuously, feedback and development ideas are welcome!",
+  /** One sentence in three parts. The middle part opens the feedback form. */
+  introFutureLead: { fi: "Palvelua kehitetään jatkuvasti,", en: "The service keeps evolving, and" },
+  introFutureFeedback: { fi: "palaute ja kehitysideat", en: "feedback and ideas" },
+  introFutureTail: { fi: "otetaan ilolla vastaan!", en: "are very welcome!" },
+  kolkkiThanksBody: {
+    fi: "Helsingin ja Tampereen korit ovat mukana poikkeuksellisen kattavasti Tomi Waltarin ansiosta. Hän on kiertänyt Kolkki joka koriin -projektissaan 500 paikkaa ja merkinnyt niitä Google Maps -kartalle, josta tiedot haettiin yhteistyössä Hoop Finderiin joulukuussa 2026. Moni näistä koreista puuttuu Lipas ja OpenStreetMap palveluista.",
+    en: "Helsinki and Tampere hoops are covered exceptionally well thanks to Tomi Waltari. In his Kolkki joka koriin project he has visited 500 spots and marked them on a Google Maps map, which Hoop Finder imported in December 2026. Many of the hoops are missing from Lipas and OpenStreetMap.",
   },
-  introOpenSource: {
-    fi: "Toteutuksen lähdekoodi löytyy",
-    en: "The source code is available at",
+  kolkkiFollow: {
+    fi: "Seuraa Tomin projektia Instagramissa:",
+    en: "Follow Tomi's project on Instagram:",
   },
-  introOpenSourceLink: {
-    fi: "GitHubista",
-    en: "GitHub",
+  kolkkiDonate: {
+    fi: "Tomi kerää myös lahjoituksia lasten hyväksi:",
+    en: "Tomi also raises money for children:",
+  },
+  kolkkiDonateLink: {
+    fi: "lahjoita Unicef-keräykseen",
+    en: "donate to his Unicef fundraiser",
   },
   supportDeveloper: {
     fi: "Tue halutessasi kehitystä ja ylläpitoa.",
@@ -122,20 +118,17 @@ const messages = {
     fi: "Jyväskylän yliopisto, Lipas.fi",
     en: "University of Jyväskylä, Lipas.fi",
   },
+  kolkkiCredit: {
+    fi: "Tomi Waltari, ",
+    en: "Tomi Waltari, ",
+  },
   footerHide: { fi: "Piilota alapalkki", en: "Hide footer" },
   footerShow: { fi: "Näytä alapalkki", en: "Show footer" },
   osmContributors: {
     fi: "contributors",
     en: "contributors",
   },
-  osmLicenseLead: {
-    fi: "Lisenssi",
-    en: "License",
-  },
-  osmLicense: {
-    fi: "Open Database License",
-    en: "Open Database License",
-  },
+  sourceListing: { fi: "Avaa kenttä lähteessä", en: "Open the court in the source" },
   sourceListAnd: { fi: " ja ", en: " and " },
   sourceCodeOn: { fi: "Lähdekoodi", en: "Source code" },
   giveFeedback: { fi: "Anna palautetta", en: "Give feedback" },
@@ -143,6 +136,9 @@ const messages = {
   allCourtsHeading: { fi: "Kentät kaupungeittain", en: "Courts by city" },
   courtsAsList: { fi: "Kentät kaupungeittain", en: "Courts by city" },
   courtsOnMap: { fi: "Kentät kartalla", en: "Courts on the map" },
+  /** The two buttons on the info page that take a visitor into the service. */
+  seeCourtsOnMap: { fi: "Katso kentät kartalla", en: "See courts on the map" },
+  seeCourtsAsList: { fi: "Katso kentät listana", en: "See courts as a list" },
   allCourtsIntro: {
     fi: (courts: number, places: number, lit: number, closed: number) =>
       listIntro("fi", courts, places, lit, closed),
@@ -371,6 +367,10 @@ const messages = {
     fi: "Sähköpostiosoitettasi ei näytetä palvelussa. Emme spammaa, mutta saatamme kiittää lisätyistä kuvista.",
     en: "Your email address is not shown in the service. We don't spam, we might thank you for the photos.",
   },
+  photoBy: {
+    fi: (name: string) => `Kuva: ${name}`,
+    en: (name: string) => `Photo: ${name}`,
+  },
   photoChoose: { fi: "Valitse kuva", en: "Choose a photo" },
   photoFileMissing: { fi: "Valitse kuva.", en: "Choose a photo." },
   photoDescription: { fi: "Kuvateksti", en: "Photo description" },
@@ -547,6 +547,10 @@ const messages = {
     fi: "Tämä kenttä on käyttäjän lisäämä, voit muokata tietoja jos havaitsit niissä puutteita.",
     en: "This court was added by a visitor, edit the information if you noticed any mistakes",
   },
+  suggestEditKolkki: {
+    fi: "Tämän kentän on kartoittanut Tomi Waltari Kolkki joka koriin -projektissaan. Voit korjata tai täydentää tietoja Hoop Finderiin, ylläpito tarkistaa muutokset.",
+    en: "This court was mapped by Tomi Waltari in his Kolkki joka koriin project. Correct or complete the details to Hoop Finder and an admin will review the change suggestions.",
+  },
   fieldSuggestion: { fi: "Ehdotus", en: "Suggestion" },
   suggestEditSavedTitle: { fi: "Tallennettu", en: "Saved" },
   suggestEditSaved: { fi: "Muutos on nyt julkaistu.", en: "The change is published." },
@@ -563,6 +567,10 @@ const messages = {
   lipasEditSource: {
     fi: "Jyväskylän yliopiston Lipas.fi",
     en: "University of Jyväskylä, Lipas.fi",
+  },
+  lipasEditAfter: {
+    fi: "palvelusta. Jos tiedoissa on virheitä tai puutteita, ilmoita niistä Jyväskylän Yliopistolle Lipas-palvelussa:",
+    en: "service. If something is wrong or missing, let University of Jyväskylä Lipas administrators know:",
   },
   catalogEditBefore: {
     fi: "Kentän tiedot on haettu",
@@ -639,6 +647,10 @@ const messages = {
   sourceSubmitted: {
     fi: "Käyttäjän lisäämä",
     en: "Added by a visitor",
+  },
+  sourceSubmittedBy: {
+    fi: (name: string) => `Käyttäjän ${name} lisäämä`,
+    en: (name: string) => `Added by ${name}`,
   },
   signIn: { fi: "Kirjaudu", en: "Sign in" },
   signOut: { fi: "Kirjaudu ulos", en: "Sign out" },

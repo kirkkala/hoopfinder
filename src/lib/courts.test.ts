@@ -17,6 +17,7 @@ import {
   courtPlacementBlocked,
   courtTitle,
   type ExplorerCourt,
+  emailNamePart,
   emptyAmenities,
   focusedCourtHref,
   formatAddress,
@@ -112,6 +113,33 @@ test("keeps adjacent pads from the same registry and folds a nearer OSM court in
   const lipasWins = mergeCourts([[osmOnTop], [lipasNeighbor]]);
   expect(lipasWins.map((item) => item.id)).toEqual(["2"]);
   expect(lipasWins[0]?.hidden?.map((item) => item.id)).toEqual(["way-9"]);
+});
+
+test("a Kolkki hoop only adds a pin where no other source has a court", () => {
+  const osm = court({
+    id: "way-9",
+    source: "osm",
+    name: "Koripallokenttä",
+    nameFi: "Koripallokenttä",
+  });
+  const known = court({
+    id: "kolkki-1",
+    source: "kolkki",
+    ...withinPad,
+    nameFi: "Aurinkolahden peruskoulu",
+    amenities: { ...emptyAmenities(), fieldType: "2 hoops" },
+  });
+  const sameYard = court({ id: "kolkki-2", source: "kolkki", ...withinPad });
+  const fresh = court({ id: "kolkki-3", source: "kolkki", ...clearOfPad });
+
+  // Kolkki is the last batch in the catalog, so every hoop sees the courts already there.
+  const merged = mergeCourts([[osm], [known, sameYard, fresh]]);
+  expect(merged.map((item) => item.id)).toEqual(["way-9", "kolkki-3"]);
+  expect(merged[0]?.hidden?.map((item) => item.id)).toEqual(["kolkki-1", "kolkki-2"]);
+  expect(merged[0]?.nameFi).toBe("Aurinkolahden peruskoulu");
+  expect(merged[0]?.amenities.fieldType).toBe("2 hoops");
+
+  expect(mergeCourts([[known], [osm]]).map((item) => item.id)).toEqual(["way-9"]);
 });
 
 test("folds an OSM node and way on the same spot, and keeps two ways", () => {
@@ -215,6 +243,13 @@ test("round-trips court ids through the page path and the map query", () => {
   expect(courtIdFromParam("osm-way-1095396325")).toBe("way-1095396325");
   expect(courtIdFromPublicId("n12")).toBe("node-12");
   expect(courtIdFromPublicId("r9")).toBe("relation-9");
+
+  const kolkki = { id: "kolkki-60202952516070", source: "kolkki" as const, city: "Helsinki" };
+  expect(courtPath(kolkki)).toBe("kolkki/60202952516070");
+  expect(courtPathFromId(kolkki.id)).toBe("kolkki/60202952516070");
+  expect(courtHref(kolkki)).toBe("/koripallokentat/helsinki/k60202952516070");
+  expect(courtIdFromParam(courtParam(kolkki))).toBe(kolkki.id);
+  expect(parseCourtPath(["kolkki", "60202952516070"])).toEqual({ id: kolkki.id });
 
   expect(courtPath(pending)).toBe("submitted/10014");
   expect(courtPathFromId(pending.id)).toBe("submitted/10014");
@@ -342,4 +377,10 @@ test("treats a court as awaiting email only before the link is opened", () => {
     ),
   ).toBe(false);
   expect(isAwaitingEmail(pin({ id: "1" }))).toBe(false);
+});
+
+test("shows only the name part of a submitter's email", () => {
+  expect(emailNamePart("matti.meikalainen@example.com")).toBe("matti.meikalainen");
+  expect(emailNamePart("@example.com")).toBeNull();
+  expect(emailNamePart(undefined)).toBeNull();
 });

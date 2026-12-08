@@ -115,8 +115,10 @@ test("stores a lowercase email and a blank caption as no caption", async () => {
       url: expect.stringMatching(/^\/courts\/lipas\/82547\/photos\/[0-9a-f-]{36}$/i),
       thumbUrl: expect.stringContaining("?thumb=1"),
       description: null,
+      uploader: "person",
     },
   });
+  expect(JSON.stringify(result)).not.toContain("@");
   expect(inserts[0]).toContain("person@example.com");
   expect(images.saveCourtImage).toHaveBeenCalledOnce();
 });
