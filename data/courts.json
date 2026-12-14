@@ -1,6 +1,6 @@
 {
   "lipas": {
-    "fetchedAt": "2026-12-07T14:59:08.612Z",
+    "fetchedAt": "2026-12-14T20:39:50.645Z",
     "courts": [
       {
         "id": "101160",
@@ -4173,20 +4173,22 @@
         "owner": "city",
         "admin": "city-sports",
         "amenities": {
-          "lighting": null,
+          "lighting": true,
           "lightingInfo": null,
-          "freeUse": null,
+          "freeUse": true,
           "schoolUse": true,
-          "fieldType": null,
-          "surfaceMaterial": [],
+          "fieldType": "Normaali",
+          "surfaceMaterial": [
+            "synthetic"
+          ],
           "surfaceMaterialInfo": null,
           "lengthM": null,
           "widthM": null,
           "areaM2": null,
-          "toilet": null,
+          "toilet": true,
           "heightAdjustable": null,
           "hoopHeight": null,
-          "waterPoint": null,
+          "waterPoint": "year-round",
           "matchClock": null,
           "scoreboard": null
         }
@@ -21699,8 +21701,8 @@
       {
         "id": "82669",
         "source": "lipas",
-        "name": "Järvenpään Saunakallion koripallokenttä",
-        "nameFi": "Järvenpään Saunakallion koripallokenttä",
+        "name": "Saunakallion koripallokenttä",
+        "nameFi": "Saunakallion koripallokenttä",
         "status": "active",
         "address": "Pihkapolku",
         "postalCode": "04440",
