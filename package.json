@@ -14,6 +14,7 @@
     "refresh-courts": "tsx scripts/refresh-courts.ts",
     "refresh-courts:lipas": "tsx scripts/refresh-courts.ts --lipas-only",
     "refresh-courts:osm-places": "tsx scripts/refresh-courts.ts --osm-places",
+    "refresh-courts:kolkki": "tsx scripts/refresh-courts.ts --kolkki-only",
     "postinstall": "mkdir -p public/maplibre && cp node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs node_modules/maplibre-gl/dist/maplibre-gl-shared.mjs public/maplibre/"
   },
   "dependencies": {

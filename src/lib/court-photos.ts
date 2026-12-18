@@ -11,7 +11,7 @@ import {
   readCourtThumbnail,
   saveCourtImage,
 } from "@/lib/court-image-store";
-import { type Court, courtHref, courtPath } from "@/lib/courts";
+import { type Court, courtHref, courtPath, emailNamePart } from "@/lib/courts";
 import { withDb } from "@/lib/db";
 import { getSubmittedCourt } from "@/lib/submitted-courts";
 
@@ -22,6 +22,8 @@ export type CourtPhoto = {
   url: string;
   thumbUrl: string;
   description: string | null;
+  /** Name part of the uploader's email, shown as the photo credit. Never the address. */
+  uploader: string | null;
 };
 
 export type CourtPhotoError =
@@ -47,7 +49,7 @@ export function courtPhotoUrl(court: Pick<Court, "id" | "source">, photoId: stri
 
 function courtPhoto(
   court: Pick<Court, "id" | "source">,
-  row: { id: string; description: string | null },
+  row: { id: string; description: string | null; email: string | null },
 ): CourtPhoto {
   const url = courtPhotoUrl(court, row.id);
   return {
@@ -55,6 +57,7 @@ function courtPhoto(
     url,
     thumbUrl: `${url}?thumb=1`,
     description: row.description,
+    uploader: emailNamePart(row.email),
   };
 }
 
@@ -98,8 +101,8 @@ export async function listAdminCourtsWithPhotos(): Promise<AdminCourtWithPhotos[
 
 export async function listCourtPhotos(court: Pick<Court, "id" | "source">): Promise<CourtPhoto[]> {
   const rows = await withDb((sql) => {
-    return sql<{ id: string; description: string | null }[]>`
-      SELECT id, description
+    return sql<{ id: string; description: string | null; email: string | null }[]>`
+      SELECT id, description, email
       FROM court_photos
       WHERE court_id = ${court.id}
       ORDER BY created_at ASC
@@ -218,7 +221,11 @@ export async function addCourtPhoto(
   }
 
   return {
-    photo: courtPhoto(court, { id, description: parsedDescription.data }),
+    photo: courtPhoto(court, {
+      id,
+      description: parsedDescription.data,
+      email: parsedEmail.data,
+    }),
   };
 }
 

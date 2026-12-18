@@ -16,6 +16,7 @@ import {
   emptyAmenities,
   FIELD_TYPE_CODES,
   HOOP_HEIGHT_CODES,
+  isFullyEditable,
   isTooCloseToCourt,
   OWNER_CODES,
   SURFACE_CODES,
@@ -543,14 +544,14 @@ export function storedEditChanges(details: unknown): CourtEditChanges {
 export type CourtEditDraft = {
   name?: string;
   address?: string;
-  /** Full form snapshot for a visitor court. Catalog courts only read hoop height. */
+  /** Full form snapshot. LIPAS and OSM courts only read hoop height. */
   details?: Record<string, unknown> | null;
 };
 
 /** Fields that differ from the court as it is published now. Empty when nothing changed. */
 export function courtEditChanges(court: Court, draft: CourtEditDraft): CourtEditChanges | null {
   const details = draft.details ?? {};
-  if (court.source !== "submitted") {
+  if (!isFullyEditable(court)) {
     if (!Object.hasOwn(details, "hoopHeight")) return null;
     const next = code(HOOP_HEIGHT_CODES, details.hoopHeight);
     const current = court.amenities.hoopHeight ?? "";

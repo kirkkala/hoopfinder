@@ -286,9 +286,16 @@ export function CourtGallery({
               onClick={() => void remove(selected.id)}
             />
           ) : null}
-          {selected.description ? (
-            <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 line-clamp-2 rounded-b-xl bg-gradient-to-t from-black/80 to-transparent px-3 pt-6 pb-2 text-sm leading-snug text-white">
-              {selected.description}
+          {selected.description || selected.uploader ? (
+            <figcaption className="pointer-events-none absolute inset-x-0 bottom-0 rounded-b-xl bg-gradient-to-t from-black/80 to-transparent px-3 pt-6 pb-2 text-sm leading-snug text-white">
+              {selected.description ? (
+                <span className="line-clamp-2">{selected.description}</span>
+              ) : null}
+              {selected.uploader ? (
+                <span className="block text-xs text-white/80">
+                  {copy.photoBy(selected.uploader)}
+                </span>
+              ) : null}
             </figcaption>
           ) : null}
           <p className="sr-only" aria-live="polite">

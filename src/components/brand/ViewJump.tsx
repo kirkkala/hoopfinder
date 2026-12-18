@@ -14,13 +14,16 @@ const ICONS = {
 
 const SIZE = {
   md: {
-    link: "w-fit gap-1.5 px-3 py-1.5 text-sm",
+    link: "w-fit gap-1.5 border border-white/20 bg-white/5 px-3 py-1.5 text-sm text-gold hover:border-gold/50 hover:bg-white/10 hover:text-white",
     icon: "size-4 shrink-0",
   },
-  /** Homepage pair: taller targets. Phones share one row; wider screens size to the label. */
+  /**
+   * Homepage pair, the way into the service: filled and taller.
+   * Phones share one row; wider screens size to the label.
+   */
   lg: {
-    link: "h-full min-w-0 w-full justify-center gap-1.5 px-2 py-2.5 text-center text-sm leading-tight min-[26rem]:text-base sm:w-auto sm:gap-2 sm:px-4 sm:py-3",
-    icon: "size-4 shrink-0 sm:size-5",
+    link: "h-full min-w-0 w-full justify-center gap-1.5 bg-gold px-3 py-3 text-center text-sm leading-tight text-asphalt hover:bg-white min-[26rem]:text-base sm:w-auto sm:gap-2 sm:px-5 sm:py-3.5 sm:text-lg",
+    icon: "size-5 shrink-0 sm:size-6",
   },
 } as const;
 
@@ -45,7 +48,7 @@ export function ViewJump({
       href={href}
       prefetch={false}
       className={[
-        "inline-flex items-center rounded-full border border-white/20 bg-white/5 font-bold text-gold outline-none hover:border-gold/50 hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-gold/60",
+        "inline-flex items-center rounded-full font-bold outline-none focus-visible:ring-2 focus-visible:ring-gold/60",
         sized.link,
         className,
       ]

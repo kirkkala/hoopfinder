@@ -22,7 +22,7 @@ type NominatimAddress = {
   postcode?: string;
 };
 
-type NominatimHit = {
+export type NominatimHit = {
   osm_type?: string;
   osm_id?: number;
   address?: NominatimAddress;
@@ -118,7 +118,8 @@ async function lookupBatch(ids: string[]): Promise<NominatimHit[]> {
   return [];
 }
 
-function applyHit(court: Court, hit: NominatimHit): Court {
+/** Fill only the place fields the court does not have yet. */
+export function applyHit(court: Court, hit: NominatimHit): Court {
   const address = hit.address;
   if (!address) return court;
   const road = text(address.road) || text(address.pedestrian);
