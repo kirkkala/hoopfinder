@@ -1,6 +1,6 @@
 {
   "lipas": {
-    "fetchedAt": "2026-12-14T20:39:50.645Z",
+    "fetchedAt": "2026-12-21T11:40:34.770Z",
     "courts": [
       {
         "id": "101160",
@@ -22488,44 +22488,6 @@
           "lengthM": 27,
           "widthM": 8,
           "areaM2": 216,
-          "toilet": null,
-          "heightAdjustable": null,
-          "hoopHeight": null,
-          "waterPoint": null,
-          "matchClock": null,
-          "scoreboard": null
-        }
-      },
-      {
-        "id": "84121",
-        "source": "lipas",
-        "name": "Merikarvian Kuvaskankaan koripallokenttä",
-        "nameFi": "Merikarvian Kuvaskankaan koripallokenttä",
-        "status": "active",
-        "address": "Vaasantie 2305",
-        "postalCode": "29940",
-        "city": "Kuvaskangas",
-        "neighborhood": null,
-        "lat": 61.9417027994978,
-        "lon": 21.6287538268878,
-        "comment": null,
-        "website": null,
-        "constructionYear": 1990,
-        "owner": "city",
-        "admin": "unknown",
-        "amenities": {
-          "lighting": null,
-          "lightingInfo": null,
-          "freeUse": null,
-          "schoolUse": null,
-          "fieldType": null,
-          "surfaceMaterial": [
-            "asphalt"
-          ],
-          "surfaceMaterialInfo": null,
-          "lengthM": 40,
-          "widthM": 20,
-          "areaM2": 800,
           "toilet": null,
           "heightAdjustable": null,
           "hoopHeight": null,
