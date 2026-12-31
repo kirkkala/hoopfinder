@@ -17,8 +17,14 @@ export function kolkkiCourtKey(id: string): string | null {
   return /^kolkki-(\d+)$/.exec(id)?.[1] ?? null;
 }
 
+/**
+ * Kolkki joka koriin hoops stay off the site until Tomi Waltari has agreed to the launch.
+ * The hoops stay in `data/courts.json`. Set this to true to show them and the thanks on the home page.
+ */
+export const KOLKKI_ENABLED: boolean = false;
+
 /** Order is priority: a later source only adds courts that the earlier ones do not have. */
-export const COURT_SOURCES = [
+const ALL_COURT_SOURCES = [
   {
     id: "lipas",
     label: "Lipas.fi",
@@ -49,6 +55,11 @@ export const COURT_SOURCES = [
   },
 ] as const;
 
+/** The sources the site loads and credits. */
+export const COURT_SOURCES = ALL_COURT_SOURCES.filter(
+  (source) => KOLKKI_ENABLED || source.id !== "kolkki",
+);
+
 export const DATA_CREDITS = [
   ...COURT_SOURCES.map((source) => ({
     id: source.id,
@@ -62,10 +73,11 @@ export const DATA_CREDITS = [
   },
 ] as const;
 
-export type CourtSourceId = (typeof COURT_SOURCES)[number]["id"];
+export type CourtSourceId = (typeof ALL_COURT_SOURCES)[number]["id"];
 
+/** Looks a source up by id, whether or not the site is showing it. */
 export function courtSource(id: string) {
-  return COURT_SOURCES.find((source) => source.id === id);
+  return ALL_COURT_SOURCES.find((source) => source.id === id);
 }
 
 export function sourceListingUrl(sourceId: string, courtId: string): string | null {
