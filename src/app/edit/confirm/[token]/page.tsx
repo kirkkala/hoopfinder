@@ -25,7 +25,7 @@ export default async function ConfirmEditPage({ params }: { params: Promise<{ to
   const origin = siteOrigin(await headers());
   const result = await confirmSubmittedCourt(token, origin);
   if (typeof result === "string") {
-    const submitted = await getSubmittedCourt(result);
+    const submitted = await getSubmittedCourt(result, { fresh: true });
     if (submitted?.editOf) {
       const [target, index] = await Promise.all([
         loadCourtById(submitted.editOf),

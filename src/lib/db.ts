@@ -8,8 +8,14 @@ const globalForDb = globalThis as typeof globalThis & {
   __hoopfinderSql?: Sql;
   __hoopfinderSchema?: Promise<void>;
   __hoopfinderSchemaVersion?: number;
-  __hoopfinderDbDown?: boolean;
+  __hoopfinderDbDownAt?: number;
 };
+
+/**
+ * Public pages read cached data and no longer ask the database on every request,
+ * so a failure is only believed for a minute. After that the next query decides.
+ */
+const DOWN_FOR_MS = 60_000;
 
 export function getSql(): Sql | null {
   const url = process.env.DATABASE_URL?.trim();
@@ -27,17 +33,16 @@ export function getSql(): Sql | null {
   return globalForDb.__hoopfinderSql;
 }
 
-/** True after this process tried the database and could not use it. */
+/** True without a connection string, or for a minute after a query failed in this process. */
 export function isDatabaseUnavailable(): boolean {
-  return globalForDb.__hoopfinderDbDown === true;
+  if (!process.env.DATABASE_URL?.trim()) return true;
+  const downAt = globalForDb.__hoopfinderDbDownAt;
+  return downAt !== undefined && Date.now() - downAt < DOWN_FOR_MS;
 }
 
 export async function withDb<T>(fn: (sql: Sql) => Promise<T>): Promise<T | null> {
   const sql = getSql();
-  if (!sql) {
-    globalForDb.__hoopfinderDbDown = true;
-    return null;
-  }
+  if (!sql) return null;
   try {
     if (
       !globalForDb.__hoopfinderSchema ||
@@ -52,11 +57,11 @@ export async function withDb<T>(fn: (sql: Sql) => Promise<T>): Promise<T | null>
     }
     await globalForDb.__hoopfinderSchema;
     const result = await fn(sql);
-    globalForDb.__hoopfinderDbDown = false;
+    globalForDb.__hoopfinderDbDownAt = undefined;
     return result;
   } catch (error) {
     console.error(error);
-    globalForDb.__hoopfinderDbDown = true;
+    globalForDb.__hoopfinderDbDownAt = Date.now();
     return null;
   }
 }

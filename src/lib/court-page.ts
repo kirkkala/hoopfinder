@@ -45,7 +45,11 @@ export const loadCourtIndex = cache(async (): Promise<CourtIndexData> => {
   };
 });
 
-export async function loadCourtById(id: string): Promise<LoadedCourt | null> {
+/** Pass `fresh` for a check made before a write, so it reads the database and not the shared copy. */
+export async function loadCourtById(
+  id: string,
+  options?: { fresh?: boolean },
+): Promise<LoadedCourt | null> {
   const catalogCourt = await getCourtPlace(id);
   if (catalogCourt) {
     return {
@@ -54,7 +58,7 @@ export async function loadCourtById(id: string): Promise<LoadedCourt | null> {
       sourceFetchedAt: catalogCourt.sourceFetchedAt,
     };
   }
-  const submitted = await getSubmittedCourt(id);
+  const submitted = await getSubmittedCourt(id, options);
   if (!submitted) {
     if (isDatabaseUnavailable()) throw new Error("database unavailable");
     return null;
