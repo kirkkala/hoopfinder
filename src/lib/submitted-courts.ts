@@ -1,8 +1,11 @@
 import { randomBytes } from "node:crypto";
+import { revalidateTag, unstable_cache } from "next/cache";
+import { after } from "next/server";
 import { cache } from "react";
 import { z } from "zod";
 import { adminEmails } from "@/lib/admin";
 import { getCourtCatalog } from "@/lib/catalog";
+import { CACHE_FALLBACK_SECONDS } from "@/lib/constants";
 import { courtPageCount } from "@/lib/court-groups";
 import {
   ADMIN_CODES,
@@ -113,14 +116,50 @@ type AdminRow = SubmittedRow & {
   created_at: Date | string;
 };
 
-export async function listSubmittedCourts(): Promise<ExplorerCourt[]> {
+/** Reads marked `fresh` skip the shared copy: admin views and checks made before a write. */
+type ReadOptions = { fresh?: boolean };
+
+export const SUBMITTED_COURTS_TAG = "submitted-courts";
+
+/** Every submitted court and correction, newest first. Throws when the database cannot be read. */
+async function readSubmittedRows(): Promise<AdminRow[]> {
   const rows = await withDb((sql) => {
-    return sql<SubmittedRow[]>`
-      SELECT id, name, address, lat, lon, status, created_at, details
+    return sql<AdminRow[]>`
+      SELECT id, name, address, email, lat, lon, status, created_at, details
       FROM submitted_courts
       ORDER BY created_at DESC
     `;
   });
+  // A thrown error is not stored, so a failed read is tried again on the next request.
+  if (!rows) throw new Error("submitted courts could not be read");
+  return rows.map((row) => ({ ...row, created_at: toIso(row.created_at) }));
+}
+
+/**
+ * One copy of the table for every public page, so the database can sleep between writes.
+ * `unstable_cache` still works on `force-dynamic` routes; only `fetch` caching is turned off there.
+ */
+const readCachedSubmittedRows = unstable_cache(readSubmittedRows, ["submitted-courts"], {
+  tags: [SUBMITTED_COURTS_TAG],
+  revalidate: CACHE_FALLBACK_SECONDS,
+});
+
+async function submittedRows(options?: ReadOptions): Promise<AdminRow[] | null> {
+  try {
+    return await (options?.fresh ? readSubmittedRows() : readCachedSubmittedRows());
+  } catch {
+    // withDb has already logged the failure.
+    return null;
+  }
+}
+
+/** Call after every write to submitted_courts. The next public read waits for fresh rows. */
+function invalidateSubmittedCourts() {
+  revalidateTag(SUBMITTED_COURTS_TAG, { expire: 0 });
+}
+
+export async function listSubmittedCourts(): Promise<ExplorerCourt[]> {
+  const rows = await submittedRows();
   if (!rows) return [];
   const { courts } = await getCourtCatalog();
   return rows
@@ -171,24 +210,23 @@ export async function listAdminSubmittedCourts(): Promise<AdminSubmittedCourt[] 
 }
 
 /** Published submissions within 80 m of a place. The catalog page shows their facts. */
-export async function listPublishedCourtsNear(points: Coordinates[]): Promise<Court[]> {
-  const rows = await withDb((sql) => {
-    return sql<AdminRow[]>`
-      SELECT id, name, address, email, lat, lon, status, created_at, details
-      FROM submitted_courts
-      WHERE status = 'published'
-        AND COALESCE(details->>'editOf', '') = ''
-    `;
-  });
+export async function listPublishedCourtsNear(
+  points: Coordinates[],
+  options?: ReadOptions,
+): Promise<Court[]> {
+  const rows = await submittedRows(options);
   if (!rows) return [];
   return rows
-    .filter((row) => !readDetails(row.details).editOf)
+    .filter((row) => row.status === "published" && !editTarget(row.details))
     .map(toCourt)
     .filter((court) => points.some((point) => haversineKm(point, court) < COURT_MATCH_KM))
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-export async function getSubmittedCourt(id: string): Promise<{
+export async function getSubmittedCourt(
+  id: string,
+  options?: ReadOptions,
+): Promise<{
   court: Court;
   createdAt: string;
   email: string;
@@ -197,15 +235,8 @@ export async function getSubmittedCourt(id: string): Promise<{
 } | null> {
   const key = submittedCourtKey(id);
   if (!/^\d+$/.test(key)) return null;
-  const rows = await withDb((sql) => {
-    return sql<AdminRow[]>`
-      SELECT id, name, address, email, lat, lon, status, created_at, details
-      FROM submitted_courts
-      WHERE id = ${key}
-      LIMIT 1
-    `;
-  });
-  const row = rows?.[0];
+  const rows = await submittedRows(options);
+  const row = rows?.find((item) => String(item.id) === key);
   if (!row) return null;
   return {
     court: toCourt(row),
@@ -287,6 +318,7 @@ export async function createSubmittedCourt(
 
   if (!created) return { error: "unavailable" };
   if ("error" in created) return created;
+  invalidateSubmittedCourts();
 
   const sent = await sendTemplateEmail({
     to: input.email,
@@ -303,6 +335,7 @@ export async function createSubmittedCourt(
         WHERE id = ${created.id} AND status = 'unconfirmed'
       `,
     );
+    invalidateSubmittedCourts();
     return { error: "email" };
   }
 
@@ -341,6 +374,9 @@ export async function confirmSubmittedCourt(
   });
   if (!confirmed) return confirmed ?? null;
   if (!confirmed.justConfirmed) return `submitted-${confirmed.id}`;
+  // The confirmation link is a page, and a tag cannot be invalidated while a page renders.
+  // This runs once the response is sent, and covers the undo below as well.
+  after(invalidateSubmittedCourts);
 
   const admins = adminEmails();
   const sent =
@@ -435,6 +471,7 @@ export async function setSubmittedCourtStatus(
 
   if (!updated) return { error: "unavailable" };
   if ("error" in updated) return updated;
+  invalidateSubmittedCourts();
   if (status !== "published" || updated.editOf) return { court: updated.court };
 
   const sent = await sendTemplateEmail({
@@ -452,6 +489,7 @@ export async function setSubmittedCourtStatus(
         WHERE id = ${key} AND status = 'published'
       `,
     );
+    invalidateSubmittedCourts();
     return { error: "email" };
   }
 
@@ -471,6 +509,7 @@ export async function deleteSubmittedCourt(
     `;
     return rows[0] ? { ok: true as const } : { error: "not-found" as const };
   });
+  if (deleted && "ok" in deleted) invalidateSubmittedCourts();
   return deleted ?? { error: "unavailable" };
 }
 
@@ -652,16 +691,17 @@ export type PendingCourtEdit = {
 
 /** Corrections an admin can publish. The visitor may not have opened the email yet. */
 export async function listPendingEdits(courtId: string): Promise<PendingCourtEdit[]> {
-  const rows = await withDb((sql) => {
-    return sql<{ id: number | string; email: string; status: string; details: unknown }[]>`
-      SELECT id, email, status, details
-      FROM submitted_courts
-      WHERE status IN ('unconfirmed', 'pending') AND details->>'editOf' = ${courtId}
-      ORDER BY created_at
-    `;
-  });
+  // Only an admin sees these, so they are read from the database each time.
+  const rows = await submittedRows({ fresh: true });
   if (!rows) return [];
-  return rows.map((row) => ({
+  const pending = rows
+    .filter(
+      (row) =>
+        (row.status === "unconfirmed" || row.status === "pending") &&
+        editTarget(row.details) === courtId,
+    )
+    .sort((a, b) => toIso(a.created_at).localeCompare(toIso(b.created_at)));
+  return pending.map((row) => ({
     id: String(row.id),
     email: row.email,
     status: row.status === "unconfirmed" ? "unconfirmed" : "pending",
@@ -672,16 +712,12 @@ export async function listPendingEdits(courtId: string): Promise<PendingCourtEdi
 /** Published corrections for one court, oldest publish first so a later publish wins. */
 export async function listPublishedEdits(
   courtId: string,
+  options?: ReadOptions,
 ): Promise<{ publishedAt: string; details: unknown }[]> {
-  const rows = await withDb((sql) => {
-    return sql<{ id: number | string; created_at: Date | string; details: unknown }[]>`
-      SELECT id, created_at, details
-      FROM submitted_courts
-      WHERE status = 'published' AND details->>'editOf' = ${courtId}
-    `;
-  });
+  const rows = await submittedRows(options);
   if (!rows) return [];
   return rows
+    .filter((row) => row.status === "published" && editTarget(row.details) === courtId)
     .map((row) => ({
       publishedAt: readDetails(row.details).publishedAt || toIso(row.created_at),
       details: row.details,
@@ -690,13 +726,13 @@ export async function listPublishedEdits(
 }
 
 /** Catalog facts, then nearby published submissions, then corrections in publish order. */
-export async function courtAsPublished(court: Court): Promise<Court> {
+export async function courtAsPublished(court: Court, options?: ReadOptions): Promise<Court> {
   let current = court;
   if (court.source !== "submitted") {
-    const visitors = await listPublishedCourtsNear(court.members ?? [court]);
+    const visitors = await listPublishedCourtsNear(court.members ?? [court], options);
     current = visitors.reduce((item, visitor) => applyVisitorCourt(item, visitor), court);
   }
-  const edits = await listPublishedEdits(court.id);
+  const edits = await listPublishedEdits(court.id, options);
   return edits.reduce((item, edit) => applyCourtEdit(item, edit.details), current);
 }
 
@@ -788,6 +824,7 @@ export async function createCourtEdit(
       return rows[0] ? { id: String(rows[0].id) } : { error: "unavailable" as const };
     });
     if (!saved || "error" in saved) return { error: "unavailable" };
+    invalidateSubmittedCourts();
     const published = await setSubmittedCourtStatus(saved.id, "published", origin);
     return "error" in published ? { error: "unavailable" } : { ok: true };
   }
@@ -844,6 +881,7 @@ export async function createCourtEdit(
   });
 
   if (!saved || "error" in saved) return { error: "unavailable" };
+  invalidateSubmittedCourts();
 
   const sent = await sendTemplateEmail({
     to: email,
@@ -871,7 +909,15 @@ export async function createCourtEdit(
       WHERE id = ${saved.id} AND status = 'unconfirmed'
     `;
   });
+  invalidateSubmittedCourts();
   return { error: "email" };
+}
+
+/** The court a correction row belongs to, read the way the SQL filter `details->>'editOf'` did. */
+function editTarget(details: unknown): string | null {
+  if (!details || typeof details !== "object") return null;
+  const editOf = (details as Record<string, unknown>).editOf;
+  return typeof editOf === "string" && editOf ? editOf : null;
 }
 
 function jsonValue(value: unknown) {
@@ -1085,6 +1131,7 @@ export async function updateSubmittedCourt(
     `;
     return rows[0] ? { ok: true as const } : { error: "not-found" as const };
   });
+  if (updated && "ok" in updated) invalidateSubmittedCourts();
   return updated ?? { error: "unavailable" };
 }
 

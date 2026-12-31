@@ -17,10 +17,39 @@ const email = vi.hoisted(() => ({
 const db = vi.hoisted(() => ({
   withDb: vi.fn(),
 }));
+/** Stands in for the Next.js data cache: one stored value per key, emptied by any invalidation. */
+const nextCache = vi.hoisted(() => {
+  const stored = new Map<string, unknown>();
+  const options: Array<{ tags?: string[]; revalidate?: number }> = [];
+  return {
+    stored,
+    options,
+    revalidateTag: vi.fn((_tag: string, _profile: { expire: number }) => stored.clear()),
+    unstable_cache:
+      (
+        read: () => Promise<unknown>,
+        keys: string[],
+        cacheOptions: { tags?: string[]; revalidate?: number },
+      ) =>
+      async () => {
+        const key = keys.join();
+        if (!options.includes(cacheOptions)) options.push(cacheOptions);
+        if (stored.has(key)) return stored.get(key);
+        const value = await read();
+        stored.set(key, value);
+        return value;
+      },
+  };
+});
+const server = vi.hoisted(() => ({
+  after: vi.fn((task: () => void) => task()),
+}));
 
 vi.mock("@/lib/catalog", () => catalog);
 vi.mock("@/lib/email", () => email);
 vi.mock("@/lib/db", () => db);
+vi.mock("next/cache", () => nextCache);
+vi.mock("next/server", () => server);
 
 import { type Court, emptyAmenities } from "./courts";
 import {
@@ -35,6 +64,7 @@ import {
   getSubmittedCourt,
   listPendingEdits,
   listSubmittedCourts,
+  SUBMITTED_COURTS_TAG,
   type SubmittedCourtInput,
   SubmittedCourtSchema,
   setSubmittedCourtStatus,
@@ -79,6 +109,7 @@ const scripts: Array<null | ReturnType<typeof fakeSql>> = [];
 
 beforeEach(() => {
   vi.clearAllMocks();
+  nextCache.stored.clear();
   scripts.length = 0;
   catalog.getCourtCatalog.mockResolvedValue({ courts: [], fetchedAtBySource: {} });
   email.sendTemplateEmail.mockResolvedValue({ id: "email_1" });
@@ -299,6 +330,7 @@ test("does not send another admin mail when the link was already opened", async 
     "submitted-10014",
   );
   expect(email.sendTemplateEmail).not.toHaveBeenCalled();
+  expect(server.after).not.toHaveBeenCalled();
 });
 
 test("rolls a published court back when the visitor mail fails, and skips mail when unpublishing", async () => {
@@ -508,22 +540,20 @@ test("later published corrections win, and a submission underneath stays", async
     fakeSql([
       () => [
         row({ status: "published", details: { comment: "From a submission", lighting: "yes" } }),
-      ],
-    ]),
-  );
-  scripts.push(
-    fakeSql([
-      () => [
         row({
           id: 3,
+          status: "published",
           created_at: "2026-01-01T00:00:00.000Z",
           details: { editOf: "1", lighting: "yes", publishedAt: "2026-02-01T00:00:00.000Z" },
         }),
         row({
           id: 4,
+          status: "published",
           created_at: "2026-01-02T00:00:00.000Z",
           details: { editOf: "1", lighting: "no", publishedAt: "2026-03-01T00:00:00.000Z" },
         }),
+        row({ id: 5, status: "pending", details: { editOf: "1", comment: "Not published" } }),
+        row({ id: 6, status: "published", details: { editOf: "2", comment: "Another court" } }),
       ],
     ]),
   );
@@ -531,6 +561,108 @@ test("later published corrections win, and a submission underneath stays", async
   const shown = await courtAsPublished(court);
   expect(shown.comment).toBe("From a submission");
   expect(shown.amenities.lighting).toBe(false);
+});
+
+test("public reads share one stored copy of the table with a one-day fallback", async () => {
+  const table = fakeSql([
+    () => [row({ status: "published", created_at: new Date("2026-01-02T00:00:00.000Z") })],
+  ]);
+  scripts.push(table);
+
+  await expect(listSubmittedCourts()).resolves.toHaveLength(1);
+  await expect(getSubmittedCourt("submitted-10014")).resolves.toMatchObject({
+    createdAt: "2026-01-02T00:00:00.000Z",
+    status: "published",
+  });
+  await expect(courtAsPublished(sampleCourt())).resolves.toBeDefined();
+
+  expect(table.queries).toHaveLength(1);
+  expect(nextCache.options).toEqual([{ tags: [SUBMITTED_COURTS_TAG], revalidate: 86400 }]);
+});
+
+test("a failed read is not stored, so the next request asks the database again", async () => {
+  scripts.push(null);
+  await expect(listSubmittedCourts()).resolves.toEqual([]);
+  expect(nextCache.stored.size).toBe(0);
+
+  scripts.push(fakeSql([() => [row({ status: "published" })]]));
+  await expect(listSubmittedCourts()).resolves.toHaveLength(1);
+});
+
+test("a fresh read skips the stored copy", async () => {
+  scripts.push(fakeSql([() => [row({ status: "unconfirmed" })]]));
+  await expect(getSubmittedCourt("10014")).resolves.toMatchObject({ status: "unconfirmed" });
+
+  scripts.push(fakeSql([() => [row({ status: "pending" })]]));
+  await expect(getSubmittedCourt("10014", { fresh: true })).resolves.toMatchObject({
+    status: "pending",
+  });
+  await expect(getSubmittedCourt("10014")).resolves.toMatchObject({ status: "unconfirmed" });
+});
+
+test("every write invalidates the stored copy, and a write that changed nothing does not", async () => {
+  const origin = "https://www.hoopfinder.fi";
+  const expired = [SUBMITTED_COURTS_TAG, { expire: 0 }];
+
+  scripts.push(fakeSql([() => [], () => [row({ status: "unconfirmed" })]]));
+  await createSubmittedCourt(input(), origin);
+  expect(nextCache.revalidateTag.mock.calls).toEqual([expired]);
+
+  nextCache.revalidateTag.mockClear();
+  scripts.push(
+    fakeSql([
+      () => [
+        {
+          ...row({ status: "pending" }),
+          email: "visitor@example.com",
+          previous_status: "published",
+        },
+      ],
+    ]),
+  );
+  await setSubmittedCourtStatus("10014", "pending", origin);
+  expect(nextCache.revalidateTag.mock.calls).toEqual([expired]);
+
+  nextCache.revalidateTag.mockClear();
+  scripts.push(fakeSql([() => [{ id: 10014, details: {} }], () => [{ id: 10014 }]]));
+  await updateSubmittedCourt("10014", input());
+  expect(nextCache.revalidateTag.mock.calls).toEqual([expired]);
+
+  nextCache.revalidateTag.mockClear();
+  scripts.push(fakeSql([() => [{ id: 10014 }]]));
+  await deleteSubmittedCourt("10014");
+  expect(nextCache.revalidateTag.mock.calls).toEqual([expired]);
+
+  nextCache.revalidateTag.mockClear();
+  scripts.push(fakeSql([() => [], () => [{ id: 10 }]]));
+  await createCourtEdit(sampleCourt(), "visitor@example.com", { lighting: "yes" }, origin);
+  expect(nextCache.revalidateTag.mock.calls).toEqual([expired]);
+
+  nextCache.revalidateTag.mockClear();
+  scripts.push(fakeSql([() => []]), null);
+  await expect(deleteSubmittedCourt("10014")).resolves.toEqual({ error: "not-found" });
+  await expect(deleteSubmittedCourt("10014")).resolves.toEqual({ error: "unavailable" });
+  expect(nextCache.revalidateTag).not.toHaveBeenCalled();
+});
+
+test("a confirmation invalidates after the page is sent, as a render cannot do it", async () => {
+  server.after.mockImplementationOnce(() => undefined);
+  scripts.push(
+    fakeSql([
+      () => [
+        { id: 10014, name: "Kallio", email: "visitor@example.com", previous_status: "unconfirmed" },
+      ],
+    ]),
+  );
+
+  await expect(confirmSubmittedCourt("a".repeat(32), "https://www.hoopfinder.fi")).resolves.toBe(
+    "submitted-10014",
+  );
+  expect(nextCache.revalidateTag).not.toHaveBeenCalled();
+
+  const task = server.after.mock.calls[0]?.[0];
+  task?.();
+  expect(nextCache.revalidateTag).toHaveBeenCalledWith(SUBMITTED_COURTS_TAG, { expire: 0 });
 });
 
 test("sends the edit link and replaces an unconfirmed suggestion from the same email", async () => {
@@ -673,27 +805,34 @@ test("publishing a visitor-court correction writes the name onto that court and 
 });
 
 test("an unconfirmed correction is listed for the admin to publish", async () => {
-  const listed = fakeSql([
-    () => [
-      {
-        id: 21,
-        email: "visitor@example.com",
-        status: "unconfirmed",
-        details: { hoopHeight: "official", editOf: "l82621" },
-      },
-    ],
-  ]);
-  scripts.push(listed);
+  const edit = (overrides: Record<string, unknown>) =>
+    row({ email: "visitor@example.com", ...overrides });
+  const table = () => [
+    edit({ id: 24, status: "pending", details: { lighting: "no", editOf: "l99999" } }),
+    edit({ id: 23, status: "published", details: { lighting: "yes", editOf: "l82621" } }),
+    edit({
+      id: 22,
+      status: "pending",
+      created_at: "2026-01-03T00:00:00.000Z",
+      details: { lighting: "no", editOf: "l82621" },
+    }),
+    edit({ id: 21, status: "unconfirmed", details: { hoopHeight: "official", editOf: "l82621" } }),
+  ];
+  scripts.push(fakeSql([table]), fakeSql([table]));
 
-  await expect(listPendingEdits("l82621")).resolves.toEqual([
+  const expected = [
     {
       id: "21",
       email: "visitor@example.com",
       status: "unconfirmed",
       changes: { hoopHeight: "official" },
     },
-  ]);
-  expect(listed.queries[0]).toContain("unconfirmed");
+    { id: "22", email: "visitor@example.com", status: "pending", changes: { lighting: "no" } },
+  ];
+  await expect(listPendingEdits("l82621")).resolves.toEqual(expected);
+  // The admin list is read from the database each time, never from the stored copy.
+  await expect(listPendingEdits("l82621")).resolves.toEqual(expected);
+  expect(scripts).toHaveLength(0);
 });
 
 function sampleCourt(overrides: Partial<Court> = {}): Court {

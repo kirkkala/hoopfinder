@@ -16,13 +16,13 @@ const postgres = vi.hoisted(() =>
 
 vi.mock("postgres", () => ({ default: postgres }));
 
-import { withDb } from "./db";
+import { isDatabaseUnavailable, withDb } from "./db";
 
 const globalForDb = globalThis as typeof globalThis & {
   __hoopfinderSql?: unknown;
   __hoopfinderSchema?: unknown;
   __hoopfinderSchemaVersion?: unknown;
-  __hoopfinderDbDown?: unknown;
+  __hoopfinderDbDownAt?: unknown;
 };
 
 const originalDatabaseUrl = process.env.DATABASE_URL;
@@ -33,15 +33,16 @@ beforeEach(() => {
   delete globalForDb.__hoopfinderSql;
   delete globalForDb.__hoopfinderSchema;
   delete globalForDb.__hoopfinderSchemaVersion;
-  delete globalForDb.__hoopfinderDbDown;
+  delete globalForDb.__hoopfinderDbDownAt;
   process.env.DATABASE_URL = "postgres://localhost/hoopfinder";
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   delete globalForDb.__hoopfinderSql;
   delete globalForDb.__hoopfinderSchema;
   delete globalForDb.__hoopfinderSchemaVersion;
-  delete globalForDb.__hoopfinderDbDown;
+  delete globalForDb.__hoopfinderDbDownAt;
   if (originalDatabaseUrl === undefined) delete process.env.DATABASE_URL;
   else process.env.DATABASE_URL = originalDatabaseUrl;
 });
@@ -50,4 +51,35 @@ test("leaves an existing database unchanged", async () => {
   await expect(withDb(async () => "ok")).resolves.toBe("ok");
 
   expect(queries).toEqual(["SELECT to_regclass('public.feedback_limits') AS ready"]);
+});
+
+test("a page that makes no query does not report the database as down", () => {
+  expect(isDatabaseUnavailable()).toBe(false);
+  expect(postgres).not.toHaveBeenCalled();
+});
+
+test("a missing connection string counts as down without a query", () => {
+  delete process.env.DATABASE_URL;
+  expect(isDatabaseUnavailable()).toBe(true);
+});
+
+test("a failed query is believed for a minute, and a working one clears it at once", async () => {
+  vi.useFakeTimers();
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const failing = async () => {
+    throw new Error("connection refused");
+  };
+
+  await expect(withDb(failing)).resolves.toBeNull();
+  expect(isDatabaseUnavailable()).toBe(true);
+  vi.advanceTimersByTime(59_000);
+  expect(isDatabaseUnavailable()).toBe(true);
+  vi.advanceTimersByTime(2_000);
+  expect(isDatabaseUnavailable()).toBe(false);
+
+  await expect(withDb(failing)).resolves.toBeNull();
+  expect(isDatabaseUnavailable()).toBe(true);
+  await expect(withDb(async () => "ok")).resolves.toBe("ok");
+  expect(isDatabaseUnavailable()).toBe(false);
+  vi.restoreAllMocks();
 });
