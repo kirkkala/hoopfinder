@@ -231,7 +231,7 @@ export function AddCourtFields({
   hint?: string;
   title?: string;
   headingRef?: Ref<HTMLParagraphElement>;
-  /** Hoop height only. Catalog courts have no other fact a visitor can correct. */
+  /** Hoop height only. LIPAS and OSM courts have no other fact a visitor can correct. */
   variant?: "full" | "hoop";
 }) {
   const copy = useCopy();

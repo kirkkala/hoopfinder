@@ -16,7 +16,7 @@ import { AddCourtFormPanel } from "@/components/add-court/AddCourtFormPanel";
 import { useIsAdmin } from "@/components/admin/AdminProvider";
 import { useCopy } from "@/components/brand/LocaleProvider";
 import { readPhotoEmail, rememberPhotoEmail } from "@/lib/court-photo-email";
-import type { Court } from "@/lib/courts";
+import { type Court, isFullyEditable } from "@/lib/courts";
 import { courtSource, sourceListingUrl } from "@/lib/sources";
 
 const INPUT_CLASS =
@@ -26,9 +26,9 @@ export function CourtEditForm({ court, onClose }: { court: Court; onClose: () =>
   const copy = useCopy();
   const router = useRouter();
   const admin = useIsAdmin();
-  const catalog = court.source !== "submitted";
+  const catalog = !isFullyEditable(court);
   const source = courtSource(court.source);
-  const listingUrl = sourceListingUrl(court.source, court.id);
+  const listingUrl = sourceListingUrl(court.source, court.id) ?? source?.href;
   const [email, setEmail] = useState("");
   const [name, setName] = useState(court.name);
   const [address, setAddress] = useState(court.address ?? "");
@@ -192,7 +192,7 @@ export function CourtEditForm({ court, onClose }: { court: Court; onClose: () =>
               <p className="text-sm text-ink-muted">
                 {copy.catalogEditBefore}{" "}
                 {source.id === "lipas" ? copy.lipasEditSource : source.label}{" "}
-                {copy.catalogEditAfter}
+                {source.id === "lipas" ? copy.lipasEditAfter : copy.catalogEditAfter}
                 {listingUrl ? (
                   <>
                     {" "}
@@ -209,7 +209,9 @@ export function CourtEditForm({ court, onClose }: { court: Court; onClose: () =>
                 ) : null}
               </p>
             ) : (
-              <p className="text-sm text-ink-muted">{copy.suggestEditSubmitted}</p>
+              <p className="text-sm text-ink-muted">
+                {court.source === "kolkki" ? copy.suggestEditKolkki : copy.suggestEditSubmitted}
+              </p>
             )}
             {catalog ? (
               <p className="mt-2 text-sm text-ink-muted">{copy.suggestHoopHeightLead}</p>

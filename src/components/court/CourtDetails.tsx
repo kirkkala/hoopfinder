@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  ArrowUpRight,
   Bath,
   Building2,
   Calendar,
@@ -62,7 +63,7 @@ import {
 } from "@/lib/courts";
 import { haversineKm } from "@/lib/geo";
 import { useOrigin } from "@/lib/origin";
-import { courtSource, OSM_COPYRIGHT_URL, sourceListingUrl } from "@/lib/sources";
+import { courtSource, sourceListingUrl } from "@/lib/sources";
 import type { CourtEditChanges, PendingCourtEdit } from "@/lib/submitted-courts";
 import { formatFetchedAt } from "@/lib/time";
 
@@ -85,7 +86,7 @@ export function CourtDetails({
   sourceFetchedAt,
   photos,
   otherCourts = [],
-  visitorEmail = null,
+  submitterName = null,
   pendingEdits = [],
   cityName = null,
   cityUnknown = false,
@@ -97,7 +98,8 @@ export function CourtDetails({
   photos: CourtPhoto[];
   /** Other hoops at this place. Each one has its own page. */
   otherCourts?: Court[];
-  visitorEmail?: string | null;
+  /** Name part of the submitter's email. Admins see the full address in the admin list. */
+  submitterName?: string | null;
   /** Corrections waiting for an admin, including ones whose email link is still unopened. */
   pendingEdits?: PendingCourtEdit[];
   /** Place name. Null with `cityUnknown` shows the "other" label. */
@@ -138,7 +140,14 @@ export function CourtDetails({
   );
   const dimensions =
     amenities.lengthM && amenities.widthM ? `${amenities.lengthM} × ${amenities.widthM} m` : null;
-  const osmSources = (court.hidden ?? []).filter((item) => item.source === "osm");
+  // The court's own OpenStreetMap object, then the ones folded into it.
+  const osmListings = [court, ...(court.hidden ?? [])]
+    .filter((item) => item.source === "osm")
+    .flatMap((item) => sourceListingUrl(item.source, item.id) ?? []);
+  const kolkki =
+    court.source === "kolkki" || court.hidden?.some((item) => item.source === "kolkki")
+      ? courtSource("kolkki")
+      : undefined;
 
   return (
     <div className="flex min-h-dvh flex-col bg-asphalt">
@@ -593,60 +602,38 @@ export function CourtDetails({
                   value={
                     <div className="space-y-1">
                       {court.source === "submitted" ? (
-                        <p>
-                          {copy.sourceSubmitted}
-                          {visitorEmail ? (
-                            <a
-                              href={`mailto:${visitorEmail}`}
-                              className="mt-1 block text-gold hover:text-white"
-                            >
-                              {visitorEmail}
-                            </a>
-                          ) : null}
+                        <p className="text-sm leading-5 text-ink-muted">
+                          {submitterName
+                            ? copy.sourceSubmittedBy(submitterName)
+                            : copy.sourceSubmitted}
                         </p>
                       ) : null}
-                      {court.source === "osm" || osmSources.length > 0 || listingUrl ? (
-                        <ul>
-                          {court.source === "osm" || osmSources.length > 0 ? (
-                            <li className="text-sm leading-5 text-ink-muted">
-                              <span className="block">© OpenStreetMap {copy.osmContributors}.</span>
-                              <span className="block">
-                                {copy.osmLicenseLead}:{" "}
-                                <a
-                                  href={OSM_COPYRIGHT_URL}
-                                  className="text-gold hover:text-white"
-                                  target="_blank"
-                                  rel="noreferrer"
-                                >
-                                  {copy.osmLicense}
-                                </a>
-                              </span>
-                            </li>
-                          ) : null}
+                      {source || osmListings.length > 0 || kolkki ? (
+                        <ul className="space-y-0.5 text-sm leading-5 text-ink-muted">
                           {court.source === "lipas" && source ? (
-                            <li className="text-sm leading-5 text-ink-muted">
+                            <SourceLine listings={listingUrl ? [listingUrl] : []}>
+                              {copy.lipasCredit}
+                            </SourceLine>
+                          ) : null}
+                          {court.source === "osm" || osmListings.length > 0 ? (
+                            <SourceLine listings={osmListings}>
+                              © OpenStreetMap {copy.osmContributors}
+                            </SourceLine>
+                          ) : null}
+                          {kolkki ? (
+                            <li>
+                              {copy.kolkkiCredit}{" "}
                               <a
-                                href={source.href}
+                                href={kolkki.href}
                                 className="text-gold hover:text-white"
                                 target="_blank"
                                 rel="noreferrer"
                               >
-                                {copy.lipasCredit}
+                                @kolkkijokakoriin
                               </a>
                             </li>
                           ) : null}
-                          {listingUrl ? <SourceLink href={listingUrl} /> : null}
-                          {osmSources.map((item) => {
-                            const href = sourceListingUrl(item.source, item.id);
-                            return href ? <SourceLink key={item.id} href={href} /> : null;
-                          })}
                         </ul>
-                      ) : null}
-                      {sourceFetchedAt ? (
-                        <p className="text-xs text-ink-muted">
-                          {court.source === "submitted" ? copy.addedAt : copy.dataFetchedAt}:{" "}
-                          <time dateTime={sourceFetchedAt}>{formatFetchedAt(sourceFetchedAt)}</time>
-                        </p>
                       ) : null}
                     </div>
                   }
@@ -758,18 +745,32 @@ function CourtCrumb({
   );
 }
 
-function SourceLink({ href }: { href: string }) {
+/**
+ * One source, then a round arrow button for each of its entries about this court.
+ * The buttons are numbered only when there are several.
+ */
+function SourceLine({ listings, children }: { listings: string[]; children: ReactNode }) {
+  const copy = useCopy();
   return (
     <li>
-      <a
-        href={href}
-        className="inline-flex items-center gap-1 break-all text-gold hover:text-white"
-        target="_blank"
-        rel="noreferrer"
-      >
-        {websiteLabel(href)}
-        <ExternalLink className="size-3.5 shrink-0" aria-hidden />
-      </a>
+      {children}
+      {listings.map((href, index) => {
+        const label = `${copy.sourceListing}: ${websiteLabel(href)}`;
+        return (
+          <a
+            key={href}
+            href={href}
+            aria-label={label}
+            title={label}
+            className="ml-1.5 inline-flex items-center rounded-full border border-gold/40 px-1.5 py-0.5 align-middle text-xs font-bold text-gold outline-none hover:border-gold hover:text-white focus-visible:ring-2 focus-visible:ring-gold/60"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {listings.length > 1 ? index + 1 : null}
+            <ArrowUpRight className="size-3.5" aria-hidden />
+          </a>
+        );
+      })}
     </li>
   );
 }

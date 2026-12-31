@@ -420,6 +420,20 @@ test("a catalog court can only change hoop height, whatever else is sent", () =>
   ).toBeNull();
 });
 
+test("a Kolkki court takes every correction, as no source can be edited", () => {
+  const court = sampleCourt({
+    id: "kolkki-60148462488518",
+    source: "kolkki",
+    amenities: { ...emptyAmenities(), lighting: true },
+  });
+  expect(
+    courtEditChanges(court, {
+      name: "Melkonkujan piha",
+      details: { lighting: "no", hoopHeight: "lower" },
+    }),
+  ).toEqual({ name: "Melkonkujan piha", lighting: "no", hoopHeight: "lower" });
+});
+
 test("a stored hoop-height correction keeps only that fact", () => {
   expect(
     storedEditChanges({
