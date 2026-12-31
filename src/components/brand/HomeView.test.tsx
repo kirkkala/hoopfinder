@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { FeedbackProvider } from "@/components/brand/FeedbackDialog";
 import { LocaleProvider } from "@/components/brand/LocaleProvider";
 import { getCopy } from "@/lib/copy";
@@ -7,6 +7,14 @@ import { clearVisited } from "@/lib/visit";
 import { HomeView } from "./HomeView";
 
 const replace = vi.hoisted(() => vi.fn());
+const flags = vi.hoisted(() => ({ kolkki: true }));
+
+vi.mock("@/lib/sources", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/sources")>()),
+  get KOLKKI_ENABLED() {
+    return flags.kolkki;
+  },
+}));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -37,8 +45,11 @@ beforeAll(() => {
 
 const copy = getCopy();
 
+afterEach(cleanup);
+
 beforeEach(() => {
   replace.mockClear();
+  flags.kolkki = true;
   clearVisited();
 });
 
@@ -95,4 +106,22 @@ test("the homepage explains the service, then offers the map and the list", () =
   );
   expect(menuLinks[0]).toHaveAccessibleName(copy.homepage);
   expect(menuLinks[0]).toHaveAttribute("href", "/?info");
+});
+
+test("the Kolkki thanks stay off the homepage while the hoops are hidden", () => {
+  flags.kolkki = false;
+  render(
+    <LocaleProvider>
+      <FeedbackProvider>
+        <HomeView fetchedAtBySource={{}} />
+      </FeedbackProvider>
+    </LocaleProvider>,
+  );
+
+  const main = screen.getByRole("main");
+  expect(within(main).getByRole("heading", { name: copy.introTitle })).toBeInTheDocument();
+  expect(within(main).getByRole("button", { name: copy.introFutureFeedback })).toBeInTheDocument();
+  expect(within(main).queryByText(/kolkki/i)).not.toBeInTheDocument();
+  expect(within(main).queryByText(/waltari/i)).not.toBeInTheDocument();
+  expect(within(main).queryByRole("link", { name: copy.kolkkiDonateLink })).not.toBeInTheDocument();
 });

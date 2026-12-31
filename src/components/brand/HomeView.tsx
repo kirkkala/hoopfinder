@@ -11,7 +11,7 @@ import { useDatabaseUnavailable } from "@/components/brand/SiteBanner";
 import { ViewJump } from "@/components/brand/ViewJump";
 import type { FetchedAtBySource } from "@/lib/catalog";
 import { COURT_INDEX_PATH, INFO_PARAM, MAP_PATH } from "@/lib/constants";
-import { courtSource, KOLKKI_FUNDRAISER_URL } from "@/lib/sources";
+import { courtSource, KOLKKI_ENABLED, KOLKKI_FUNDRAISER_URL } from "@/lib/sources";
 import { markVisited } from "@/lib/visit";
 
 export function HomeView({ fetchedAtBySource }: { fetchedAtBySource: FetchedAtBySource }) {
@@ -61,43 +61,47 @@ export function HomeView({ fetchedAtBySource }: { fetchedAtBySource: FetchedAtBy
           {copy.introFutureLead} <FeedbackLink>{copy.introFutureFeedback}</FeedbackLink>{" "}
           {copy.introFutureTail}
         </p>
-        {/* A name, the same in both languages. */}
-        <h2 className="mt-8 font-display text-2xl tracking-wide text-white">
-          Hoop Finder <X className="mx-0.5 inline size-5 align-[-1px] text-gold" aria-hidden />
-          <span className="sr-only">x</span>{" "}
-          <a
-            href={courtSource("kolkki")?.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hover:text-gold"
-          >
-            @kolkkijokakoriin
-          </a>
-        </h2>
-        <p className="mt-2 text-base leading-6 text-ink/85">{copy.kolkkiThanksBody}</p>
-        <p className="mt-2 text-base leading-6 text-ink/85">
-          {copy.kolkkiFollow}{" "}
-          <a
-            href={courtSource("kolkki")?.href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline hover:text-gold"
-          >
-            @kolkkijokakoriin
-          </a>
-        </p>
-        <p className="mt-2 text-base leading-6 text-ink/85">
-          {copy.kolkkiDonate}{" "}
-          <a
-            href={KOLKKI_FUNDRAISER_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline hover:text-gold"
-          >
-            {copy.kolkkiDonateLink}
-          </a>
-          .
-        </p>
+        {KOLKKI_ENABLED ? (
+          <>
+            {/* A name, the same in both languages. */}
+            <h2 className="mt-8 font-display text-2xl tracking-wide text-white">
+              Hoop Finder <X className="mx-0.5 inline size-5 align-[-1px] text-gold" aria-hidden />
+              <span className="sr-only">x</span>{" "}
+              <a
+                href={courtSource("kolkki")?.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-gold"
+              >
+                @kolkkijokakoriin
+              </a>
+            </h2>
+            <p className="mt-2 text-base leading-6 text-ink/85">{copy.kolkkiThanksBody}</p>
+            <p className="mt-2 text-base leading-6 text-ink/85">
+              {copy.kolkkiFollow}{" "}
+              <a
+                href={courtSource("kolkki")?.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline hover:text-gold"
+              >
+                @kolkkijokakoriin
+              </a>
+            </p>
+            <p className="mt-2 text-base leading-6 text-ink/85">
+              {copy.kolkkiDonate}{" "}
+              <a
+                href={KOLKKI_FUNDRAISER_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline hover:text-gold"
+              >
+                {copy.kolkkiDonateLink}
+              </a>
+              .
+            </p>
+          </>
+        ) : null}
       </main>
       <AppFooter />
     </div>
