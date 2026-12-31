@@ -20,6 +20,12 @@ export const USER_AGENT = `HoopFinder/0.1 (${GITHUB_URL})`;
 export const COURT_DATA_REVALIDATE = 86400;
 
 /**
+ * Longest the shared copies of visitor rows and photo records are kept, and how long
+ * the CDN keeps a photo. Every write invalidates the copies sooner; this is the fallback.
+ */
+export const CACHE_FALLBACK_SECONDS = 86400;
+
+/**
  * Largest photo the form will open. A phone picture is often bigger than this
  * used to allow, and it is shrunk in the browser before upload.
  */

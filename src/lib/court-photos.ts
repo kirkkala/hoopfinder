@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { revalidateTag, unstable_cache } from "next/cache";
 import { z } from "zod";
 import { getBasketballCourt } from "@/lib/catalog";
-import { COURT_PHOTO_MAX_BYTES } from "@/lib/constants";
+import { CACHE_FALLBACK_SECONDS, COURT_PHOTO_MAX_BYTES } from "@/lib/constants";
 import {
   type CourtImageType,
   compressCourtImage,
@@ -61,6 +62,53 @@ function courtPhoto(
   };
 }
 
+type PhotoRow = {
+  id: string;
+  court_id: string;
+  content_type: string;
+  description: string | null;
+  email: string | null;
+};
+
+/** Reads marked `fresh` skip the shared copy: admin actions and checks made before a write. */
+type ReadOptions = { fresh?: boolean };
+
+export const COURT_PHOTOS_TAG = "court-photos";
+
+/** Every photo record, oldest first. Throws when the database cannot be read. */
+async function readPhotoRows(): Promise<PhotoRow[]> {
+  const rows = await withDb((sql) => {
+    return sql<PhotoRow[]>`
+      SELECT id, court_id, content_type, description, email
+      FROM court_photos
+      ORDER BY created_at ASC
+    `;
+  });
+  // A thrown error is not stored, so a failed read is tried again on the next request.
+  if (!rows) throw new Error("court photos could not be read");
+  return [...rows];
+}
+
+/** One copy of the photo records for court pages and the picture route. */
+const readCachedPhotoRows = unstable_cache(readPhotoRows, ["court-photos"], {
+  tags: [COURT_PHOTOS_TAG],
+  revalidate: CACHE_FALLBACK_SECONDS,
+});
+
+async function photoRows(options?: ReadOptions): Promise<PhotoRow[] | null> {
+  try {
+    return await (options?.fresh ? readPhotoRows() : readCachedPhotoRows());
+  } catch {
+    // withDb has already logged the failure.
+    return null;
+  }
+}
+
+/** Call after every write to court_photos. The next public read waits for fresh rows. */
+function invalidateCourtPhotos() {
+  revalidateTag(COURT_PHOTOS_TAG, { expire: 0 });
+}
+
 export type AdminCourtWithPhotos = {
   id: string;
   href: string | null;
@@ -85,7 +133,7 @@ export async function listAdminCourtsWithPhotos(): Promise<AdminCourtWithPhotos[
 
   return Promise.all(
     rows.map(async (row) => {
-      const court = await findCourt(row.court_id);
+      const court = await findCourt(row.court_id, { fresh: true });
       return {
         id: row.court_id,
         href: court ? courtHref(court) : null,
@@ -99,16 +147,14 @@ export async function listAdminCourtsWithPhotos(): Promise<AdminCourtWithPhotos[
   );
 }
 
-export async function listCourtPhotos(court: Pick<Court, "id" | "source">): Promise<CourtPhoto[]> {
-  const rows = await withDb((sql) => {
-    return sql<{ id: string; description: string | null; email: string | null }[]>`
-      SELECT id, description, email
-      FROM court_photos
-      WHERE court_id = ${court.id}
-      ORDER BY created_at ASC
-    `;
-  });
-  return (rows ?? []).map((row) => courtPhoto(court, row));
+export async function listCourtPhotos(
+  court: Pick<Court, "id" | "source">,
+  options?: ReadOptions,
+): Promise<CourtPhoto[]> {
+  const rows = await photoRows(options);
+  return (rows ?? [])
+    .filter((row) => row.court_id === court.id)
+    .map((row) => courtPhoto(court, row));
 }
 
 export async function readPublishedCourtPhoto(
@@ -116,15 +162,8 @@ export async function readPublishedCourtPhoto(
   kind: "full" | "thumb" = "full",
 ): Promise<{ bytes: Uint8Array; contentType: string } | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  const rows = await withDb((sql) => {
-    return sql<{ court_id: string; content_type: string }[]>`
-      SELECT court_id, content_type
-      FROM court_photos
-      WHERE id = ${id}
-      LIMIT 1
-    `;
-  });
-  const row = rows?.[0];
+  const rows = await photoRows();
+  const row = rows?.find((item) => item.id === id);
   if (!row) return null;
   const court = await findCourt(row.court_id);
   if (!court) return null;
@@ -176,7 +215,7 @@ export async function addCourtPhoto(
   email: string,
   description: string,
 ): Promise<{ photo: CourtPhoto } | { error: CourtPhotoError }> {
-  const court = await findCourt(courtId);
+  const court = await findCourt(courtId, { fresh: true });
   if (!court) return { error: "invalid" };
   const parsedEmail = photoEmail.safeParse(email);
   if (!parsedEmail.success) return { error: "email" };
@@ -186,7 +225,7 @@ export async function addCourtPhoto(
   if (!courtImageExtension(contentType)) return { error: "type" };
   if (file.size <= 0 || file.size > COURT_PHOTO_MAX_BYTES) return { error: "too-large" };
 
-  const existing = await listCourtPhotos(court);
+  const existing = await listCourtPhotos(court, { fresh: true });
   if (existing.length >= MAX_PHOTOS) return { error: "full" };
 
   const original = new Uint8Array(await file.arrayBuffer());
@@ -215,6 +254,7 @@ export async function addCourtPhoto(
       `;
     });
     if (!saved) return { error: "unavailable" };
+    invalidateCourtPhotos();
   } catch (error) {
     console.error(error);
     return { error: "unavailable" };
@@ -243,15 +283,16 @@ export async function deleteCourtPhoto(
   if (!removed) return { error: "unavailable" };
   const row = removed[0];
   if (!row) return { error: "not-found" };
-  const court = await findCourt(row.court_id);
+  invalidateCourtPhotos();
+  const court = await findCourt(row.court_id, { fresh: true });
   if (court) await deleteCourtImage(courtPath(court), id, row.content_type);
   return { ok: true };
 }
 
-async function findCourt(courtId: string): Promise<Court | null> {
+async function findCourt(courtId: string, options?: ReadOptions): Promise<Court | null> {
   const catalog = await getBasketballCourt(courtId);
   if (catalog) return catalog.court;
-  const submitted = await getSubmittedCourt(courtId);
+  const submitted = await getSubmittedCourt(courtId, options);
   return submitted?.court ?? null;
 }
 

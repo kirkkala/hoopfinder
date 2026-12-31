@@ -1,4 +1,5 @@
 import { requireAdmin } from "@/auth";
+import { CACHE_FALLBACK_SECONDS } from "@/lib/constants";
 import { deleteCourtPhoto, readPublishedCourtPhoto } from "@/lib/court-photos";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -9,7 +10,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   return new Response(Buffer.from(photo.bytes), {
     headers: {
       "Content-Type": photo.contentType,
-      "Cache-Control": "public, max-age=86400",
+      // A photo never changes under its id. `s-maxage` lets the CDN answer without running
+      // this route; a deleted photo can stay there, as in a browser, until the day is over.
+      "Cache-Control": `public, max-age=${CACHE_FALLBACK_SECONDS}, s-maxage=${CACHE_FALLBACK_SECONDS}`,
     },
   });
 }

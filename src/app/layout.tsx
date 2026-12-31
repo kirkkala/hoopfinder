@@ -12,7 +12,7 @@ import { SiteBanner, type SiteBannerMessage } from "@/components/brand/SiteBanne
 import { StorageCleanup } from "@/components/brand/StorageCleanup";
 import { SITE_URL } from "@/lib/constants";
 import { getCopy } from "@/lib/copy";
-import { isDatabaseUnavailable, withDb } from "@/lib/db";
+import { isDatabaseUnavailable } from "@/lib/db";
 import { siteOpenGraph } from "@/lib/og";
 import { siteAnnouncements } from "@/lib/site-announcements";
 
@@ -86,7 +86,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const [session] = await Promise.all([getAuthSession(), withDb((sql) => sql`select 1`)]);
+  const session = await getAuthSession();
   const databaseUnavailable = isDatabaseUnavailable();
   const messages: SiteBannerMessage[] = databaseUnavailable
     ? [

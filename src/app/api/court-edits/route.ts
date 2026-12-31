@@ -32,11 +32,11 @@ export async function POST(request: Request) {
   }
 
   try {
-    const loaded = await loadCourtById(parsed.data.courtId);
+    const loaded = await loadCourtById(parsed.data.courtId, { fresh: true });
     if (!loaded || loaded.editOf) {
       return Response.json({ error: "not-found" }, { status: 404 });
     }
-    const published = await courtAsPublished(loaded.court);
+    const published = await courtAsPublished(loaded.court, { fresh: true });
     const changes = courtEditChanges(published, {
       name: parsed.data.name,
       address: parsed.data.address,
