@@ -15,6 +15,8 @@ import {
   Layers,
   LayoutGrid,
   Lightbulb,
+  LoaderCircle,
+  Locate,
   type LucideIcon,
   Map as MapIcon,
   MapPin,
@@ -62,7 +64,7 @@ import {
   mapCourtHref,
 } from "@/lib/courts";
 import { haversineKm } from "@/lib/geo";
-import { useOrigin } from "@/lib/origin";
+import { useLocationStatus } from "@/lib/origin";
 import { courtSource, sourceListingUrl } from "@/lib/sources";
 import type { CourtEditChanges, PendingCourtEdit } from "@/lib/submitted-courts";
 import { formatFetchedAt } from "@/lib/time";
@@ -665,7 +667,7 @@ function googleMapsDirectionsLink(lat: number, lon: number, copy: Copy) {
 
 function CourtDistanceBlock({ court }: { court: Court }) {
   const copy = useCopy();
-  const origin = useOrigin();
+  const { origin, status, request } = useLocationStatus({ auto: true });
   const [ready, setReady] = useState(false);
   const distanceKm = origin ? haversineKm(origin, { lat: court.lat, lon: court.lon }) : null;
 
@@ -673,7 +675,27 @@ function CourtDistanceBlock({ court }: { court: Court }) {
     setReady(true);
   }, []);
 
-  if (!ready || distanceKm === null) return null;
+  if (!ready) return null;
+
+  if (distanceKm === null) {
+    if (status === "denied") {
+      return <p className="mt-2 text-sm text-ink-muted">{copy.locationBlockedHelp}</p>;
+    }
+    const pending = status === "pending";
+    const Icon = pending ? LoaderCircle : Locate;
+    // The browser asks for the location only after this press.
+    return (
+      <button
+        type="button"
+        onClick={request}
+        disabled={pending}
+        className="mt-2 inline-flex items-center gap-1.5 rounded text-sm font-bold text-gold outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-gold/60 disabled:cursor-default disabled:opacity-70"
+      >
+        <Icon aria-hidden className={`size-4 shrink-0 ${pending ? "animate-spin" : ""}`} />
+        {pending ? copy.nearMe.pending : copy.showDistance}
+      </button>
+    );
+  }
 
   return (
     <p className="mt-2 inline-flex items-baseline gap-1.5">

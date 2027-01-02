@@ -276,6 +276,7 @@ const messages = {
     en: "Address not reported",
   },
   distanceAway: { fi: "Etäisyys", en: "Distance" },
+  showDistance: { fi: "Näytä etäisyys kentälle", en: "Show distance to the court" },
   locateToSeeDistance: {
     fi: "Salli selaimen paikannus niin näet etäisyyden kentälle.",
     en: "Allow geolocation to see the distance to the hoop.",
