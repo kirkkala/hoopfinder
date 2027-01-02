@@ -91,6 +91,11 @@ test("lists each city as a link and leaves the courts for the city page", () => 
   expect(home.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(home).toHaveAttribute("href", "/?info");
   expect(map).toHaveAttribute("href", "/kartta");
+  // The add page asks the database when it opens, so it is only loaded on a press.
+  expect(screen.getByRole("link", { name: copy.addCourt })).toHaveAttribute(
+    "data-prefetch",
+    "false",
+  );
 
   expect(
     screen.getByText(

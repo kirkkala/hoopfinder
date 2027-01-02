@@ -253,7 +253,7 @@ function HeaderMenu({
                   {copy.courtsAsList}
                 </MenuItem>
                 {databaseUnavailable ? null : (
-                  <MenuItem href="/add" prefetch>
+                  <MenuItem href="/add" prefetch={false}>
                     {copy.addCourt}
                   </MenuItem>
                 )}
@@ -354,9 +354,10 @@ function AddCourtNavLink() {
   if (databaseUnavailable) return null;
 
   return (
+    // No prefetch: the add page asks the database, and a prefetch from every page view would keep it awake.
     <AppLink
       href="/add"
-      prefetch
+      prefetch={false}
       className="group ms-2 inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-gold/80 bg-gold/15 px-3.5 py-1 text-sm font-bold text-gold outline-none hover:bg-gold hover:text-asphalt focus-visible:ring-2 focus-visible:ring-gold/60 sm:ms-3"
     >
       <Plus aria-hidden className="size-3.5 stroke-[2.5]" />
