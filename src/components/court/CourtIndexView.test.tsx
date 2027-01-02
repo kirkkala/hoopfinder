@@ -60,6 +60,8 @@ function entry(name: string, href: string): CourtIndexEntry {
     address: null,
     neighborhood: null,
     city: null,
+    lat: 60.17,
+    lon: 24.94,
     amenities: { lighting: null, freeUse: null },
   };
 }

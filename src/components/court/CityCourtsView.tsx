@@ -1,21 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { AppFooter } from "@/components/brand/AppFooter";
 import { AppHeader } from "@/components/brand/AppHeader";
 import { AppLink } from "@/components/brand/AppLink";
 import { useCopy } from "@/components/brand/LocaleProvider";
 import { ViewJumps } from "@/components/brand/ViewJump";
-import { SearchBox } from "@/components/court/CitySelect";
+import { SearchBox, SortSelect } from "@/components/court/CitySelect";
 import { CourtIndexCard } from "@/components/court/CourtIndexView";
 import type { FetchedAtBySource } from "@/lib/catalog";
 import { COURT_INDEX_PATH } from "@/lib/constants";
 import {
   CITY_COURT_SEARCH_MIN,
+  COURT_SORTS,
   type CourtIndexEntry,
+  type CourtSort,
   cityAreas,
   courtMatchesQuery,
+  sortCityCourts,
 } from "@/lib/court-index";
+import { readOrigin, useLocationStatus } from "@/lib/origin";
 
 export function CityCourtsView({
   cityName,
@@ -41,8 +45,33 @@ export function CityCourtsView({
   const heading = countHeading ?? copy.cityCourtsHeading(place);
   const areas = cityAreas(courts);
   const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<CourtSort>("a-o");
+  const { origin, status: locationStatus, request } = useLocationStatus({ auto: true });
+
+  // A location already known when the page opens puts the nearest courts first.
+  // One that arrives later only adds the distances, so the list does not jump while it is read.
+  useLayoutEffect(() => {
+    if (readOrigin()) setSort("nearest");
+  }, []);
+
   const showSearch = courts.length > CITY_COURT_SEARCH_MIN;
-  const visible = showSearch ? courts.filter((court) => courtMatchesQuery(court, query)) : courts;
+  const sorted = sortCityCourts(courts, sort, origin);
+  const visible = showSearch ? sorted.filter((court) => courtMatchesQuery(court, query)) : sorted;
+  // "Nearest first" needs a location. Until there is one, the list stays from A to Ö.
+  const locationNote =
+    sort !== "nearest" || origin
+      ? null
+      : locationStatus === "denied"
+        ? copy.locationBlockedHelp
+        : locationStatus === "pending"
+          ? copy.nearMe.pending
+          : copy.locateToSeeDistance;
+
+  function changeSort(next: CourtSort) {
+    setSort(next);
+    // Choosing the order is the visitor's request for the location.
+    if (next === "nearest" && !origin) request();
+  }
 
   return (
     <div className="flex min-h-dvh flex-col bg-asphalt">
@@ -73,19 +102,27 @@ export function CityCourtsView({
             {copy.cityAreasLine(areas)}
           </p>
         ) : null}
-        {showSearch ? (
-          <div className="mt-6">
-            <SearchBox
-              id="city-court-search"
-              label={copy.cityCourtSearch}
-              placeholder={copy.cityCourtSearch}
-              query={query}
-              onQueryChange={setQuery}
-            />
-          </div>
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+          {showSearch ? (
+            <div className="min-w-0 flex-1">
+              <SearchBox
+                id="city-court-search"
+                label={copy.cityCourtSearch}
+                placeholder={copy.cityCourtSearch}
+                query={query}
+                onQueryChange={setQuery}
+              />
+            </div>
+          ) : null}
+          <SortSelect value={sort} options={COURT_SORTS} onChange={changeSort} />
+        </div>
+        {locationNote ? (
+          <p role="status" className="mt-2 text-sm text-ink-muted">
+            {locationNote}
+          </p>
         ) : null}
         {visible.length > 0 ? (
-          <ul className={`${showSearch ? "mt-4" : "mt-6"} space-y-2`}>
+          <ul className="mt-4 space-y-2">
             {visible.map((court) => (
               <CourtIndexCard key={court.href} court={court} />
             ))}
