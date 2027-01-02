@@ -45,7 +45,7 @@ export function CityCourtsView({
   const heading = countHeading ?? copy.cityCourtsHeading(place);
   const areas = cityAreas(courts);
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<CourtSort>("a-o");
+  const [sort, setSort] = useState<CourtSort>("a-z");
   const { origin, status: locationStatus, request } = useLocationStatus({ auto: true });
 
   // A location already known when the page opens puts the nearest courts first.

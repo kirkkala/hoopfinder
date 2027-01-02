@@ -160,10 +160,10 @@ test("the sort order changes the city list and keeps courts without a city last"
   expect(sort).toHaveValue("most");
   expect(names()).toEqual(["Helsinki", "Espoo", "Turku", copy.cityUnknown]);
 
-  fireEvent.change(sort, { target: { value: "a-o" } });
+  fireEvent.change(sort, { target: { value: "a-z" } });
   expect(names()).toEqual(["Espoo", "Helsinki", "Turku", copy.cityUnknown]);
 
-  fireEvent.change(sort, { target: { value: "o-a" } });
+  fireEvent.change(sort, { target: { value: "z-a" } });
   expect(names()).toEqual(["Turku", "Helsinki", "Espoo", copy.cityUnknown]);
 
   fireEvent.change(sort, { target: { value: "least" } });

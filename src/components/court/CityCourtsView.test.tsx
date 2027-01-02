@@ -223,18 +223,18 @@ test("the courts can be sorted by name, and by distance once the visitor shares 
         .map((link) => link.textContent?.match(/Leppävaara|Matinkylä|Tapiola/)?.[0]);
     const sort = screen.getByRole("combobox", { name: copy.citySort });
 
-    expect(sort).toHaveValue("a-o");
+    expect(sort).toHaveValue("a-z");
     expect(names()).toEqual(["Leppävaara", "Matinkylä", "Tapiola"]);
     // The location is asked for only when the visitor chooses the order that needs it.
     expect(getCurrentPosition).not.toHaveBeenCalled();
 
-    fireEvent.change(sort, { target: { value: "o-a" } });
+    fireEvent.change(sort, { target: { value: "z-a" } });
     expect(names()).toEqual(["Tapiola", "Matinkylä", "Leppävaara"]);
 
     fireEvent.change(sort, { target: { value: "nearest" } });
     expect(getCurrentPosition).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(names()).toEqual(["Tapiola", "Matinkylä", "Leppävaara"]));
-    fireEvent.change(sort, { target: { value: "a-o" } });
+    fireEvent.change(sort, { target: { value: "a-z" } });
     fireEvent.change(sort, { target: { value: "nearest" } });
     expect(names()).toEqual(["Tapiola", "Matinkylä", "Leppävaara"]);
     expect(getCurrentPosition).toHaveBeenCalledTimes(1);

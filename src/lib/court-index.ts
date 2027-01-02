@@ -189,7 +189,7 @@ export function cityAreas(courts: Pick<CourtIndexEntry, "neighborhood">[]): stri
   return [...seen.values()].sort((a, b) => a.localeCompare(b, "fi"));
 }
 
-export const CITY_SORTS = ["most", "least", "a-o", "o-a"] as const;
+export const CITY_SORTS = ["most", "least", "a-z", "z-a"] as const;
 export type CitySort = (typeof CITY_SORTS)[number];
 
 /**
@@ -200,16 +200,16 @@ export function sortCityGroups<T extends Pick<CourtIndexGroup, "city" | "courts"
   groups: T[],
   sort: CitySort,
 ): T[] {
-  if (sort === "a-o") return groups;
+  if (sort === "a-z") return groups;
   const named = groups.filter((group) => group.city !== null);
   const unnamed = groups.filter((group) => group.city === null);
-  if (sort === "o-a") named.reverse();
+  if (sort === "z-a") named.reverse();
   if (sort === "most") named.sort((a, b) => b.courts.length - a.courts.length);
   if (sort === "least") named.sort((a, b) => a.courts.length - b.courts.length);
   return [...named, ...unnamed];
 }
 
-export const COURT_SORTS = ["nearest", "a-o", "o-a"] as const;
+export const COURT_SORTS = ["nearest", "a-z", "z-a"] as const;
 export type CourtSort = (typeof COURT_SORTS)[number];
 
 export type CourtIndexEntryWithDistance = CourtIndexEntry & { distanceKm: number | null };
@@ -227,7 +227,7 @@ export function sortCityCourts(
     ...court,
     distanceKm: origin ? haversineKm(origin, court) : null,
   }));
-  if (sort === "o-a") return measured.reverse();
+  if (sort === "z-a") return measured.reverse();
   if (sort === "nearest") {
     return measured.sort((a, b) => (a.distanceKm ?? 0) - (b.distanceKm ?? 0));
   }

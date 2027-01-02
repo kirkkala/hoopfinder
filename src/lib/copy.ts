@@ -164,8 +164,8 @@ const messages = {
   /** Orders for the city list and for one city's courts. */
   citySortOptions: {
     nearest: { fi: "Lähimmät ensin", en: "Nearest first" },
-    "a-o": { fi: "A–Ö", en: "A–Ö" },
-    "o-a": { fi: "Ö–A", en: "Ö–A" },
+    "a-z": { fi: "A–Ö", en: "A–Ö" },
+    "z-a": { fi: "Ö–A", en: "Ö–A" },
     most: { fi: "Eniten kenttiä", en: "Most courts" },
     least: { fi: "Vähiten kenttiä", en: "Fewest courts" },
   },
