@@ -14,7 +14,13 @@ import { COURT_INDEX_PATH, INFO_PARAM, MAP_PATH } from "@/lib/constants";
 import { courtSource, KOLKKI_ENABLED, KOLKKI_FUNDRAISER_URL } from "@/lib/sources";
 import { markVisited } from "@/lib/visit";
 
-export function HomeView({ fetchedAtBySource }: { fetchedAtBySource: FetchedAtBySource }) {
+export function HomeView({
+  fetchedAtBySource,
+  courtCount,
+}: {
+  fetchedAtBySource: FetchedAtBySource;
+  courtCount: number;
+}) {
   const copy = useCopy();
   const router = useRouter();
 
@@ -32,7 +38,15 @@ export function HomeView({ fetchedAtBySource }: { fetchedAtBySource: FetchedAtBy
       <main className="mx-auto w-full max-w-xl flex-1 px-4 py-8 sm:px-6">
         <h1 className="font-display text-4xl tracking-wide text-white">{copy.introTitle}</h1>
         <p className="mt-3 text-lg leading-7 text-ink sm:text-xl sm:leading-8">
-          {copy.servicePitch}
+          {courtCount > 1 ? (
+            <>
+              {copy.servicePitchCountLead}{" "}
+              <strong className="font-semibold text-gold">{courtCount}</strong>{" "}
+              {copy.servicePitchCountTail}
+            </>
+          ) : (
+            copy.servicePitch
+          )}
         </p>
         <div className="mt-5 grid grid-cols-2 gap-2 sm:flex sm:w-fit sm:flex-nowrap">
           <ViewJump href={MAP_PATH} direction="to-map" size="lg">

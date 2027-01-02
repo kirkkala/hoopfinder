@@ -55,7 +55,11 @@ test("court list text uses the counts and leaves out unknown lighting", () => {
     "Palvelussa on 3 ulkokoripallokenttää 2 paikkakunnalla. Niistä 1 on merkitty valaistuksi ja 2 on tilapäisesti kiinni.",
   );
   expect(getCopy("en").cityCourtsIntro(2, 1, 1)).toBe(
-    "The list has 2 outdoor basketball courts. Of those, 1 is marked as lit and 1 is temporarily closed. Open a court to see the details and the map.",
+    "2 outdoor basketball courts. Of those, 1 is marked as lit and 1 is temporarily closed. Open a court to see the details and the map.",
+  );
+  expect(getCopy("fi").cityCourtsTotal(1)).toBe("1 ulkokoripallokenttä.");
+  expect(getCopy("fi").cityCourtsDetails(0, 0)).toBe(
+    "Avaa kenttä listalta nähdäksesi lisää tietoja sekä sijainnin kartalla.",
   );
   expect(getCopy("fi").cityAreasLine(["Matinkylä", "Tapiola"])).toBe(
     "Alueita: Matinkylä ja Tapiola.",

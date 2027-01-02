@@ -67,6 +67,15 @@ const messages = {
     fi: "Löydä lähin kori ja lähde heittämään! Hoop Finder kokoaa Suomen ulkokentät ja vapaassa käytössä olevat korit ja niiden tiedot yhteen paikkaan.",
     en: "Find the nearest hoop and go shoot! Hoop Finder brings Finland's outdoor courts and free-to-use hoops and their detail information into one place.",
   },
+  /** The pitch with the court total in the middle. The total is styled on its own. */
+  servicePitchCountLead: {
+    fi: "Hoop Finderiin on koottu",
+    en: "Hoop Finder lists",
+  },
+  servicePitchCountTail: {
+    fi: "ulkokoripallokenttää ja vapaassa käytössä olevaa koria tietoineen eri puolilta Suomea.",
+    en: "outdoor basketball courts and free-to-use hoops across Finland, with their details.",
+  },
   introCreatedByTitle: {
     fi: "Mikä tämä palvelu on?",
     en: "What is this service",
@@ -163,9 +172,22 @@ const messages = {
     fi: (city: string) => `Koripallokentät ${city}`,
     en: (city: string) => `Basketball courts in ${city}`,
   },
+  /** The whole city intro in one piece, for the page description. */
   cityCourtsIntro: {
-    fi: (count: number, lit: number, closed: number) => cityIntro("fi", count, lit, closed),
-    en: (count: number, lit: number, closed: number) => cityIntro("en", count, lit, closed),
+    fi: (count: number, lit: number, closed: number) =>
+      joinSentences(cityTotal("fi", count), cityDetails("fi", lit, closed)),
+    en: (count: number, lit: number, closed: number) =>
+      joinSentences(cityTotal("en", count), cityDetails("en", lit, closed)),
+  },
+  /** First sentence of the city intro. The city page shows it as the lead. */
+  cityCourtsTotal: {
+    fi: (count: number) => cityTotal("fi", count),
+    en: (count: number) => cityTotal("en", count),
+  },
+  /** The rest of the city intro, after the total. */
+  cityCourtsDetails: {
+    fi: (lit: number, closed: number) => cityDetails("fi", lit, closed),
+    en: (lit: number, closed: number) => cityDetails("en", lit, closed),
   },
   /** Short line under the city name on the share image. */
   cityOgCaption: {
@@ -881,25 +903,22 @@ function listIntro(
   return joinSentences(`The service lists ${courts} ${court} in ${place} in Finland.`, facts);
 }
 
-function cityIntro(locale: "fi" | "en", count: number, lit: number, closed: number): string {
-  const facts = countedFacts(locale, lit, closed);
+function cityTotal(locale: "fi" | "en", count: number): string {
   if (locale === "fi") {
-    const court = count === 1 ? "ulkokoripallokenttä" : "ulkokoripallokenttää";
-    return joinSentences(
-      `Yhteensä ${count} ${court}.`,
-      facts,
-      "Avaa kenttä listalta nähdäksesi lisää tietoja sekä sijainnin kartalla.",
-    );
+    return `${count} ${count === 1 ? "ulkokoripallokenttä" : "ulkokoripallokenttää"}.`;
   }
-  const court = count === 1 ? "outdoor basketball court" : "outdoor basketball courts";
+  return `${count} outdoor basketball ${count === 1 ? "court" : "courts"}.`;
+}
+
+function cityDetails(locale: "fi" | "en", lit: number, closed: number): string {
   return joinSentences(
-    `The list has ${count} ${court}.`,
-    facts,
-    "Open a court to see the details and the map.",
+    countedFacts(locale, lit, closed),
+    locale === "fi"
+      ? "Avaa kenttä listalta nähdäksesi lisää tietoja sekä sijainnin kartalla."
+      : "Open a court to see the details and the map.",
   );
 }
 
-/** Lighting and closures we actually know. Unknown lighting is left out. */
 function countedFacts(locale: "fi" | "en", lit: number, closed: number): string {
   if (locale === "fi") {
     const parts: string[] = [];

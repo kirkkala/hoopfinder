@@ -54,8 +54,11 @@ export function CityCourtsView({
           </AppLink>
         </nav>
         <h1 className="mt-3 font-display text-4xl tracking-wide text-white">{heading}</h1>
+        <p className="mt-3 text-lg leading-7 text-ink sm:text-xl sm:leading-8">
+          {copy.cityCourtsTotal(courts.length)}
+        </p>
         <p className="mt-2 text-sm leading-6 text-ink-muted">
-          {copy.cityCourtsIntro(courts.length, lit, closed)}
+          {copy.cityCourtsDetails(lit, closed)}
         </p>
         {areas.length > 0 ? (
           <p className="sr-only" aria-hidden="true">

@@ -87,11 +87,12 @@ test("a city page names the city and counts its own courts", () => {
   expect(
     screen.getByRole("heading", { level: 1, name: "Koripallokentät Espoo" }),
   ).toBeInTheDocument();
-  expect(
-    screen.getByText(
-      "Yhteensä 2 ulkokoripallokenttää. Niistä 1 on merkitty valaistuksi ja 1 on tilapäisesti kiinni. Avaa kenttä listalta nähdäksesi lisää tietoja sekä sijainnin kartalla.",
-    ),
-  ).toBeInTheDocument();
+  const total = screen.getByText("2 ulkokoripallokenttää.");
+  expect(total).toHaveClass("text-lg", "text-ink");
+  const details = screen.getByText(
+    "Niistä 1 on merkitty valaistuksi ja 1 on tilapäisesti kiinni. Avaa kenttä listalta nähdäksesi lisää tietoja sekä sijainnin kartalla.",
+  );
+  expect(total.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   const areas = screen.getByText("Alueita: Matinkylä ja Tapiola.");
   expect(areas).toHaveClass("sr-only");
   expect(areas).toHaveAttribute("aria-hidden", "true");
