@@ -4,7 +4,7 @@ import { AddCourtView } from "@/components/add-court/AddCourtView";
 import { getCourtCatalog } from "@/lib/catalog";
 import { MAP_PATH } from "@/lib/constants";
 import { getCopy } from "@/lib/copy";
-import { isDatabaseUnavailable } from "@/lib/db";
+import { databaseResponds } from "@/lib/db";
 import { siteOpenGraph } from "@/lib/og";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,8 +22,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AddCourtPage() {
+  // Checked before the form opens, so nobody fills it in and then fails to save.
+  // The map shows the database banner.
+  if (!(await databaseResponds())) redirect(MAP_PATH);
   const { fetchedAtBySource } = await getCourtCatalog();
-  if (isDatabaseUnavailable()) redirect(MAP_PATH);
 
   return <AddCourtView fetchedAtBySource={fetchedAtBySource} />;
 }

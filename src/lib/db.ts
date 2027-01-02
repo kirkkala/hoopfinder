@@ -40,6 +40,14 @@ export function isDatabaseUnavailable(): boolean {
   return downAt !== undefined && Date.now() - downAt < DOWN_FOR_MS;
 }
 
+/**
+ * Asks the database now. For a page whose long form ends in a save:
+ * `isDatabaseUnavailable` alone only knows about queries that have already failed.
+ */
+export async function databaseResponds(): Promise<boolean> {
+  return (await withDb((sql) => sql`SELECT 1`)) !== null;
+}
+
 export async function withDb<T>(fn: (sql: Sql) => Promise<T>): Promise<T | null> {
   const sql = getSql();
   if (!sql) return null;

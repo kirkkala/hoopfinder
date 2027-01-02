@@ -16,7 +16,7 @@ const postgres = vi.hoisted(() =>
 
 vi.mock("postgres", () => ({ default: postgres }));
 
-import { isDatabaseUnavailable, withDb } from "./db";
+import { databaseResponds, isDatabaseUnavailable, withDb } from "./db";
 
 const globalForDb = globalThis as typeof globalThis & {
   __hoopfinderSql?: unknown;
@@ -56,6 +56,21 @@ test("leaves an existing database unchanged", async () => {
 test("a page that makes no query does not report the database as down", () => {
   expect(isDatabaseUnavailable()).toBe(false);
   expect(postgres).not.toHaveBeenCalled();
+});
+
+test("asking the database finds an outage that no earlier query has met", async () => {
+  await expect(databaseResponds()).resolves.toBe(true);
+  expect(queries).toContain("SELECT 1");
+  expect(isDatabaseUnavailable()).toBe(false);
+
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  globalForDb.__hoopfinderSql = () => Promise.reject(new Error("connection refused"));
+  await expect(databaseResponds()).resolves.toBe(false);
+  expect(isDatabaseUnavailable()).toBe(true);
+  vi.restoreAllMocks();
+
+  delete process.env.DATABASE_URL;
+  await expect(databaseResponds()).resolves.toBe(false);
 });
 
 test("a missing connection string counts as down without a query", () => {
