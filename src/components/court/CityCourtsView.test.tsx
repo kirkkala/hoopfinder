@@ -71,6 +71,7 @@ test("a city page names the city and counts its own courts", () => {
   render(
     <CityCourtsView
       cityName="Espoo"
+      cityLocative="Espoossa"
       lit={1}
       closed={1}
       fetchedAtBySource={{}}
@@ -84,14 +85,12 @@ test("a city page names the city and counts its own courts", () => {
     />,
   );
 
-  expect(
-    screen.getByRole("heading", { level: 1, name: "Koripallokentät Espoo" }),
-  ).toBeInTheDocument();
-  expect(
-    screen.getByText(
-      "Yhteensä 2 ulkokoripallokenttää. Niistä 1 on merkitty valaistuksi ja 1 on tilapäisesti kiinni. Avaa kenttä listalta nähdäksesi lisää tietoja sekä sijainnin kartalla.",
-    ),
-  ).toBeInTheDocument();
+  const total = screen.getByRole("heading", { level: 1, name: "2 koripallokenttää Espoossa" });
+  expect(screen.queryByText(/ulkokoripallokenttää/)).not.toBeInTheDocument();
+  const details = screen.getByText(
+    "Valaistus on ainakin 1 kentällä, ja 1 kenttä on tilapäisesti suljettu. Avaa kenttä listalta nähdäksesi lisää tietoja sekä sijainnin kartalla.",
+  );
+  expect(total.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   const areas = screen.getByText("Alueita: Matinkylä ja Tapiola.");
   expect(areas).toHaveClass("sr-only");
   expect(areas).toHaveAttribute("aria-hidden", "true");
@@ -112,7 +111,14 @@ test("search appears only after 10 courts and filters the list", () => {
     entry(`Kenttä ${index + 1}`, `/koripallokentat/espoo/l${index + 1}`, null, null),
   );
   const { rerender } = render(
-    <CityCourtsView cityName="Espoo" lit={0} closed={0} fetchedAtBySource={{}} courts={courts} />,
+    <CityCourtsView
+      cityName="Espoo"
+      cityLocative="Espoossa"
+      lit={0}
+      closed={0}
+      fetchedAtBySource={{}}
+      courts={courts}
+    />,
   );
   expect(screen.queryByRole("searchbox", { name: copy.cityCourtSearch })).not.toBeInTheDocument();
 
@@ -127,6 +133,7 @@ test("search appears only after 10 courts and filters the list", () => {
   rerender(
     <CityCourtsView
       cityName="Espoo"
+      cityLocative="Espoossa"
       lit={0}
       closed={0}
       fetchedAtBySource={{}}
@@ -146,4 +153,25 @@ test("search appears only after 10 courts and filters the list", () => {
   expect(screen.queryByText(copy.citySearchEmpty)).not.toBeInTheDocument();
   expect(document.querySelector('a[href="/koripallokentat/espoo/l1"]')).toBeTruthy();
   expect(document.querySelector('a[href="/koripallokentat/espoo/l20"]')).toBeTruthy();
+});
+
+test("a city without a known 'where' form keeps the plain heading and shows the total under it", () => {
+  render(
+    <CityCourtsView
+      cityName={null}
+      cityLocative={null}
+      lit={0}
+      closed={0}
+      fetchedAtBySource={{}}
+      courts={[
+        entry("Kenttä A", "/koripallokentat/muu/l1", null, null),
+        entry("Kenttä B", "/koripallokentat/muu/l2", null, null),
+      ]}
+    />,
+  );
+
+  expect(
+    screen.getByRole("heading", { level: 1, name: `Koripallokentät ${copy.cityUnknown}` }),
+  ).toBeInTheDocument();
+  expect(screen.getByText("2 ulkokoripallokenttää.")).toHaveClass("text-lg", "text-ink");
 });

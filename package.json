@@ -33,6 +33,7 @@
     "react-map-gl": "^8.1.3",
     "resend": "^6.28.1",
     "sharp": "^0.35.4",
+    "taivuta": "0.5.0",
     "zod": "^4.6.2"
   },
   "devDependencies": {

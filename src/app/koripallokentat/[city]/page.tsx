@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { getAuthSession } from "@/auth";
 import { CityCourtsView } from "@/components/court/CityCourtsView";
+import { cityLocative } from "@/lib/city-locative";
 import { COURT_INDEX_PATH } from "@/lib/constants";
 import { getCopy } from "@/lib/copy";
 import {
@@ -30,7 +31,13 @@ export async function generateMetadata({
   const place = page.group.city ?? finnish.cityUnknown;
   const facts = cityCourtFacts(page.courts);
   const title = finnish.cityCourtsHeading(place);
-  const description = `${title}. ${finnish.cityCourtsIntro(page.courts.length, facts.lit, facts.closed)}`;
+  const locative = cityLocative(page.group.city);
+  const intro = finnish.cityCourtsIntro(page.courts.length, facts.lit, facts.closed, {
+    name: page.group.city,
+    locative,
+  });
+  // The intro names the city itself when its "where" form is known.
+  const description = locative ? intro : `${title}. ${intro}`;
   const caption = finnish.cityOgCaption(page.courts.length);
   const canonical = page.group.pageHref ?? COURT_INDEX_PATH;
   return {
@@ -81,6 +88,7 @@ export default async function CityPage({ params }: { params: Promise<{ city: str
       />
       <CityCourtsView
         cityName={page.group.city}
+        cityLocative={cityLocative(page.group.city)}
         courts={page.courts}
         lit={facts.lit}
         closed={facts.closed}

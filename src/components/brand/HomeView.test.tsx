@@ -57,7 +57,7 @@ test("the homepage explains the service, then offers the map and the list", () =
   render(
     <LocaleProvider>
       <FeedbackProvider>
-        <HomeView fetchedAtBySource={{}} />
+        <HomeView fetchedAtBySource={{}} courtCount={1974} />
       </FeedbackProvider>
     </LocaleProvider>,
   );
@@ -72,7 +72,11 @@ test("the homepage explains the service, then offers the map and the list", () =
   expect(mapLink.parentElement).toHaveClass("grid-cols-2", "sm:flex-nowrap");
   expect(mapLink).toHaveClass("w-full", "bg-gold", "min-[26rem]:text-base");
   expect(listLink).toHaveClass("w-full", "bg-gold", "min-[26rem]:text-base");
-  expect(screen.getByText(copy.servicePitch)).toBeInTheDocument();
+  const total = within(main).getByText("1974");
+  expect(total.closest("p")).toHaveTextContent(
+    `${copy.servicePitchCountLead} 1974 ${copy.servicePitchCountTail}`,
+  );
+  expect(total.compareDocumentPosition(mapLink) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(within(main).queryByRole("button", { name: copy.giveFeedback })).not.toBeInTheDocument();
   const feedback = within(main).getByRole("button", { name: copy.introFutureFeedback });
   expect(feedback.closest("p")).toHaveTextContent(
@@ -113,7 +117,7 @@ test("the Kolkki thanks stay off the homepage while the hoops are hidden", () =>
   render(
     <LocaleProvider>
       <FeedbackProvider>
-        <HomeView fetchedAtBySource={{}} />
+        <HomeView fetchedAtBySource={{}} courtCount={1974} />
       </FeedbackProvider>
     </LocaleProvider>,
   );
@@ -124,4 +128,18 @@ test("the Kolkki thanks stay off the homepage while the hoops are hidden", () =>
   expect(within(main).queryByText(/kolkki/i)).not.toBeInTheDocument();
   expect(within(main).queryByText(/waltari/i)).not.toBeInTheDocument();
   expect(within(main).queryByRole("link", { name: copy.kolkkiDonateLink })).not.toBeInTheDocument();
+});
+
+test("the pitch has no court total when no courts are known", () => {
+  render(
+    <LocaleProvider>
+      <FeedbackProvider>
+        <HomeView fetchedAtBySource={{}} courtCount={0} />
+      </FeedbackProvider>
+    </LocaleProvider>,
+  );
+
+  const main = screen.getByRole("main");
+  expect(within(main).getByText(copy.servicePitch)).toBeInTheDocument();
+  expect(within(main).getByRole("link", { name: copy.seeCourtsOnMap })).toBeInTheDocument();
 });

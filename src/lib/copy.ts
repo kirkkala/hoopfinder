@@ -67,6 +67,15 @@ const messages = {
     fi: "Löydä lähin kori ja lähde heittämään! Hoop Finder kokoaa Suomen ulkokentät ja vapaassa käytössä olevat korit ja niiden tiedot yhteen paikkaan.",
     en: "Find the nearest hoop and go shoot! Hoop Finder brings Finland's outdoor courts and free-to-use hoops and their detail information into one place.",
   },
+  /** The pitch with the court total in the middle. The total is styled on its own. */
+  servicePitchCountLead: {
+    fi: "Hoop Finderiin on koottu",
+    en: "Hoop Finder lists",
+  },
+  servicePitchCountTail: {
+    fi: "ulkokoripallokenttää ja vapaassa käytössä olevaa koria tietoineen eri puolilta Suomea.",
+    en: "outdoor basketball courts and free-to-use hoops across Finland, with their details.",
+  },
   introCreatedByTitle: {
     fi: "Mikä tämä palvelu on?",
     en: "What is this service",
@@ -151,6 +160,13 @@ const messages = {
   },
   allCourtsCities: { fi: "Kaupungit", en: "Cities" },
   citySearchPlaceholder: { fi: "Etsi kaupunkia", en: "Search a city" },
+  citySort: { fi: "Järjestä", en: "Sort" },
+  citySortOptions: {
+    "a-o": { fi: "A–Ö", en: "A–Ö" },
+    "o-a": { fi: "Ö–A", en: "Ö–A" },
+    most: { fi: "Eniten kenttiä", en: "Most courts" },
+    least: { fi: "Vähiten kenttiä", en: "Fewest courts" },
+  },
   cityCourtSearch: { fi: "Etsi nimellä tai alueella", en: "Search by name or area" },
   citySearchEmpty: { fi: "Ei osumia", en: "No matches" },
   citySearchClear: { fi: "Tyhjennä", en: "Clear" },
@@ -163,9 +179,33 @@ const messages = {
     fi: (city: string) => `Koripallokentät ${city}`,
     en: (city: string) => `Basketball courts in ${city}`,
   },
+  /** City page heading with the total. Null when the city cannot be named in that language. */
+  cityCourtsCountHeading: {
+    fi: (count: number, place: CityPlace) =>
+      place.locative
+        ? `${count} ${count === 1 ? "koripallokenttä" : "koripallokenttää"} ${place.locative}`
+        : null,
+    en: (count: number, place: CityPlace) =>
+      place.name
+        ? `${count} basketball ${count === 1 ? "court" : "courts"} in ${place.name}`
+        : null,
+  },
+  /** The whole city intro in one piece, for the page description. */
   cityCourtsIntro: {
-    fi: (count: number, lit: number, closed: number) => cityIntro("fi", count, lit, closed),
-    en: (count: number, lit: number, closed: number) => cityIntro("en", count, lit, closed),
+    fi: (count: number, lit: number, closed: number, place: CityPlace) =>
+      joinSentences(cityTotal("fi", count, place), cityDetails("fi", lit, closed)),
+    en: (count: number, lit: number, closed: number, place: CityPlace) =>
+      joinSentences(cityTotal("en", count, place), cityDetails("en", lit, closed)),
+  },
+  /** First sentence of the city intro. The city page shows it as the lead. */
+  cityCourtsTotal: {
+    fi: (count: number, place: CityPlace) => cityTotal("fi", count, place),
+    en: (count: number, place: CityPlace) => cityTotal("en", count, place),
+  },
+  /** The rest of the city intro, after the total. */
+  cityCourtsDetails: {
+    fi: (lit: number, closed: number) => cityDetails("fi", lit, closed),
+    en: (lit: number, closed: number) => cityDetails("en", lit, closed),
   },
   /** Short line under the city name on the share image. */
   cityOgCaption: {
@@ -874,43 +914,47 @@ function listIntro(
   if (locale === "fi") {
     const court = courts === 1 ? "ulkokoripallokenttä" : "ulkokoripallokenttää";
     const place = places === 1 ? "yhdellä paikkakunnalla" : `${places} paikkakunnalla`;
-    return joinSentences(`Palvelussa on ${courts} ${court} ${place}.`, facts);
+    return joinSentences(`Hoop Finderissa on ${courts} ${court} ${place} ympäri Suomen.`, facts);
   }
   const court = courts === 1 ? "outdoor basketball court" : "outdoor basketball courts";
   const place = places === 1 ? "1 place" : `${places} places`;
-  return joinSentences(`The service lists ${courts} ${court} in ${place} in Finland.`, facts);
+  return joinSentences(`Hoop Finder lists ${courts} ${court} in ${place} across Finland.`, facts);
 }
 
-function cityIntro(locale: "fi" | "en", count: number, lit: number, closed: number): string {
-  const facts = countedFacts(locale, lit, closed);
+/** `locative` is the Finnish "where" form, such as "Helsingissä". Null when it is not known. */
+export type CityPlace = { name: string | null; locative: string | null };
+
+function cityTotal(locale: "fi" | "en", count: number, place: CityPlace): string {
   if (locale === "fi") {
-    const court = count === 1 ? "ulkokoripallokenttä" : "ulkokoripallokenttää";
-    return joinSentences(
-      `Yhteensä ${count} ${court}.`,
-      facts,
-      "Avaa kenttä listalta nähdäksesi lisää tietoja sekä sijainnin kartalla.",
-    );
+    const courts = `${count} ${count === 1 ? "ulkokoripallokenttä" : "ulkokoripallokenttää"}`;
+    return place.locative ? `${place.locative} on ${courts}.` : `${courts}.`;
   }
-  const court = count === 1 ? "outdoor basketball court" : "outdoor basketball courts";
+  const courts = `${count} outdoor basketball ${count === 1 ? "court" : "courts"}`;
+  return place.name ? `${place.name} has ${courts}.` : `${courts}.`;
+}
+
+function cityDetails(locale: "fi" | "en", lit: number, closed: number): string {
   return joinSentences(
-    `The list has ${count} ${court}.`,
-    facts,
-    "Open a court to see the details and the map.",
+    countedFacts(locale, lit, closed),
+    locale === "fi"
+      ? "Avaa kenttä listalta nähdäksesi lisää tietoja sekä sijainnin kartalla."
+      : "Open a court to see the details and the map.",
   );
 }
 
-/** Lighting and closures we actually know. Unknown lighting is left out. */
+/** Lighting is only known where it is marked, so the count is a lower bound. */
 function countedFacts(locale: "fi" | "en", lit: number, closed: number): string {
-  if (locale === "fi") {
-    const parts: string[] = [];
-    if (lit > 0) parts.push(`${lit} on merkitty valaistuksi`);
-    if (closed > 0) parts.push(`${closed} on tilapäisesti kiinni`);
-    return parts.length > 0 ? `Niistä ${parts.join(" ja ")}.` : "";
-  }
   const parts: string[] = [];
-  if (lit > 0) parts.push(`${lit} ${lit === 1 ? "is" : "are"} marked as lit`);
+  if (locale === "fi") {
+    if (lit > 0) parts.push(`Valaistus on ainakin ${lit} kentällä`);
+    if (closed > 0) {
+      parts.push(`${closed} ${closed === 1 ? "kenttä" : "kenttää"} on tilapäisesti suljettu`);
+    }
+    return parts.length > 0 ? `${parts.join(", ja ")}.` : "";
+  }
+  if (lit > 0) parts.push(`At least ${lit} ${lit === 1 ? "has" : "have"} lighting`);
   if (closed > 0) parts.push(`${closed} ${closed === 1 ? "is" : "are"} temporarily closed`);
-  return parts.length > 0 ? `Of those, ${parts.join(" and ")}.` : "";
+  return parts.length > 0 ? `${parts.join(", and ")}.` : "";
 }
 
 function areaSentence(locale: "fi" | "en", areas: string[]): string {
