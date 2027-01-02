@@ -19,12 +19,15 @@ import {
 
 export function CityCourtsView({
   cityName,
+  cityLocative,
   courts,
   lit,
   closed,
   fetchedAtBySource,
 }: {
   cityName: string | null;
+  /** Finnish "where" form of the city, such as "Helsingissä". */
+  cityLocative: string | null;
   courts: CourtIndexEntry[];
   lit: number;
   closed: number;
@@ -32,7 +35,10 @@ export function CityCourtsView({
 }) {
   const copy = useCopy();
   const place = cityName ?? copy.cityUnknown;
-  const heading = copy.cityCourtsHeading(place);
+  const cityPlace = { name: cityName, locative: cityLocative };
+  // The heading carries the total. Without it, the total is the lead under the heading.
+  const countHeading = copy.cityCourtsCountHeading(courts.length, cityPlace);
+  const heading = countHeading ?? copy.cityCourtsHeading(place);
   const areas = cityAreas(courts);
   const [query, setQuery] = useState("");
   const showSearch = courts.length > CITY_COURT_SEARCH_MIN;
@@ -54,9 +60,11 @@ export function CityCourtsView({
           </AppLink>
         </nav>
         <h1 className="mt-3 font-display text-4xl tracking-wide text-white">{heading}</h1>
-        <p className="mt-3 text-lg leading-7 text-ink sm:text-xl sm:leading-8">
-          {copy.cityCourtsTotal(courts.length)}
-        </p>
+        {countHeading ? null : (
+          <p className="mt-3 text-lg leading-7 text-ink sm:text-xl sm:leading-8">
+            {copy.cityCourtsTotal(courts.length, cityPlace)}
+          </p>
+        )}
         <p className="mt-2 text-sm leading-6 text-ink-muted">
           {copy.cityCourtsDetails(lit, closed)}
         </p>

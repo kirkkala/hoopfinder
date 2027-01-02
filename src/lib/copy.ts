@@ -172,17 +172,28 @@ const messages = {
     fi: (city: string) => `Koripallokentät ${city}`,
     en: (city: string) => `Basketball courts in ${city}`,
   },
+  /** City page heading with the total. Null when the city cannot be named in that language. */
+  cityCourtsCountHeading: {
+    fi: (count: number, place: CityPlace) =>
+      place.locative
+        ? `${count} ${count === 1 ? "koripallokenttä" : "koripallokenttää"} ${place.locative}`
+        : null,
+    en: (count: number, place: CityPlace) =>
+      place.name
+        ? `${count} basketball ${count === 1 ? "court" : "courts"} in ${place.name}`
+        : null,
+  },
   /** The whole city intro in one piece, for the page description. */
   cityCourtsIntro: {
-    fi: (count: number, lit: number, closed: number) =>
-      joinSentences(cityTotal("fi", count), cityDetails("fi", lit, closed)),
-    en: (count: number, lit: number, closed: number) =>
-      joinSentences(cityTotal("en", count), cityDetails("en", lit, closed)),
+    fi: (count: number, lit: number, closed: number, place: CityPlace) =>
+      joinSentences(cityTotal("fi", count, place), cityDetails("fi", lit, closed)),
+    en: (count: number, lit: number, closed: number, place: CityPlace) =>
+      joinSentences(cityTotal("en", count, place), cityDetails("en", lit, closed)),
   },
   /** First sentence of the city intro. The city page shows it as the lead. */
   cityCourtsTotal: {
-    fi: (count: number) => cityTotal("fi", count),
-    en: (count: number) => cityTotal("en", count),
+    fi: (count: number, place: CityPlace) => cityTotal("fi", count, place),
+    en: (count: number, place: CityPlace) => cityTotal("en", count, place),
   },
   /** The rest of the city intro, after the total. */
   cityCourtsDetails: {
@@ -903,11 +914,16 @@ function listIntro(
   return joinSentences(`The service lists ${courts} ${court} in ${place} in Finland.`, facts);
 }
 
-function cityTotal(locale: "fi" | "en", count: number): string {
+/** `locative` is the Finnish "where" form, such as "Helsingissä". Null when it is not known. */
+export type CityPlace = { name: string | null; locative: string | null };
+
+function cityTotal(locale: "fi" | "en", count: number, place: CityPlace): string {
   if (locale === "fi") {
-    return `${count} ${count === 1 ? "ulkokoripallokenttä" : "ulkokoripallokenttää"}.`;
+    const courts = `${count} ${count === 1 ? "ulkokoripallokenttä" : "ulkokoripallokenttää"}`;
+    return place.locative ? `${place.locative} on ${courts}.` : `${courts}.`;
   }
-  return `${count} outdoor basketball ${count === 1 ? "court" : "courts"}.`;
+  const courts = `${count} outdoor basketball ${count === 1 ? "court" : "courts"}`;
+  return place.name ? `${place.name} has ${courts}.` : `${courts}.`;
 }
 
 function cityDetails(locale: "fi" | "en", lit: number, closed: number): string {
