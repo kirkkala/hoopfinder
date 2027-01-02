@@ -172,6 +172,26 @@ export function cityAreas(courts: Pick<CourtIndexEntry, "neighborhood">[]): stri
   return [...seen.values()].sort((a, b) => a.localeCompare(b, "fi"));
 }
 
+export const CITY_SORTS = ["most", "least", "a-o", "o-a"] as const;
+export type CitySort = (typeof CITY_SORTS)[number];
+
+/**
+ * City list in the chosen order. `groups` arrive from A to Ö.
+ * Cities with the same count stay from A to Ö. Courts without a city are always last.
+ */
+export function sortCityGroups<T extends Pick<CourtIndexGroup, "city" | "courts">>(
+  groups: T[],
+  sort: CitySort,
+): T[] {
+  if (sort === "a-o") return groups;
+  const named = groups.filter((group) => group.city !== null);
+  const unnamed = groups.filter((group) => group.city === null);
+  if (sort === "o-a") named.reverse();
+  if (sort === "most") named.sort((a, b) => b.courts.length - a.courts.length);
+  if (sort === "least") named.sort((a, b) => a.courts.length - b.courts.length);
+  return [...named, ...unnamed];
+}
+
 /** Totals for the city list. Places skip courts that have no city. */
 export function indexListFacts(groups: Pick<CourtIndexGroup, "city" | "courts">[]): {
   courts: number;

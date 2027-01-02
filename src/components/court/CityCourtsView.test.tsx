@@ -88,7 +88,7 @@ test("a city page names the city and counts its own courts", () => {
   const total = screen.getByRole("heading", { level: 1, name: "2 koripallokenttää Espoossa" });
   expect(screen.queryByText(/ulkokoripallokenttää/)).not.toBeInTheDocument();
   const details = screen.getByText(
-    "Niistä 1 on merkitty valaistuksi ja 1 on tilapäisesti kiinni. Avaa kenttä listalta nähdäksesi lisää tietoja sekä sijainnin kartalla.",
+    "Valaistus on ainakin 1 kentällä, ja 1 kenttä on tilapäisesti suljettu. Avaa kenttä listalta nähdäksesi lisää tietoja sekä sijainnin kartalla.",
   );
   expect(total.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   const areas = screen.getByText("Alueita: Matinkylä ja Tapiola.");

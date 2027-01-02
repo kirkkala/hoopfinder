@@ -49,18 +49,18 @@ test("interpolated copy includes the value it is given", () => {
 
 test("court list text uses the counts and leaves out unknown lighting", () => {
   expect(getCopy("fi").allCourtsIntro(1, 1, 0, 0)).toBe(
-    "Palvelussa on 1 ulkokoripallokenttä yhdellä paikkakunnalla.",
+    "Hoop Finderissa on 1 ulkokoripallokenttä yhdellä paikkakunnalla ympäri Suomen.",
   );
   expect(getCopy("fi").allCourtsIntro(3, 2, 1, 2)).toBe(
-    "Palvelussa on 3 ulkokoripallokenttää 2 paikkakunnalla. Niistä 1 on merkitty valaistuksi ja 2 on tilapäisesti kiinni.",
+    "Hoop Finderissa on 3 ulkokoripallokenttää 2 paikkakunnalla ympäri Suomen. Valaistus on ainakin 1 kentällä, ja 2 kenttää on tilapäisesti suljettu.",
   );
   expect(getCopy("en").cityCourtsIntro(2, 1, 1, { name: "Espoo", locative: "Espoossa" })).toBe(
-    "Espoo has 2 outdoor basketball courts. Of those, 1 is marked as lit and 1 is temporarily closed. Open a court to see the details and the map.",
+    "Espoo has 2 outdoor basketball courts. At least 1 has lighting, and 1 is temporarily closed. Open a court to see the details and the map.",
   );
   const espoo = { name: "Espoo", locative: "Espoossa" };
   const unknown = { name: null, locative: null };
   expect(getCopy("fi").cityCourtsIntro(2, 1, 0, espoo)).toBe(
-    "Espoossa on 2 ulkokoripallokenttää. Niistä 1 on merkitty valaistuksi. Avaa kenttä listalta nähdäksesi lisää tietoja sekä sijainnin kartalla.",
+    "Espoossa on 2 ulkokoripallokenttää. Valaistus on ainakin 1 kentällä. Avaa kenttä listalta nähdäksesi lisää tietoja sekä sijainnin kartalla.",
   );
   expect(getCopy("fi").cityCourtsTotal(1, espoo)).toBe("Espoossa on 1 ulkokoripallokenttä.");
   expect(getCopy("fi").cityCourtsTotal(3, { name: "Koski Tl", locative: null })).toBe(
