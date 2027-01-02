@@ -23,8 +23,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AddCourtPage() {
   const { fetchedAtBySource } = await getCourtCatalog();
-  // No query here, so opening the page leaves a sleeping database alone.
-  // The view asks the database when the visitor places a pin.
   if (isDatabaseUnavailable()) redirect(MAP_PATH);
 
   return <AddCourtView fetchedAtBySource={fetchedAtBySource} />;
