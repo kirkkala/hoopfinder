@@ -161,9 +161,11 @@ const messages = {
   allCourtsCities: { fi: "Kaupungit", en: "Cities" },
   citySearchPlaceholder: { fi: "Etsi kaupunkia", en: "Search a city" },
   citySort: { fi: "Järjestä", en: "Sort" },
+  /** Orders for the city list and for one city's courts. */
   citySortOptions: {
-    "a-o": { fi: "A–Ö", en: "A–Ö" },
-    "o-a": { fi: "Ö–A", en: "Ö–A" },
+    nearest: { fi: "Lähimmät ensin", en: "Nearest first" },
+    "a-z": { fi: "A–Ö", en: "A–Ö" },
+    "z-a": { fi: "Ö–A", en: "Ö–A" },
     most: { fi: "Eniten kenttiä", en: "Most courts" },
     least: { fi: "Vähiten kenttiä", en: "Fewest courts" },
   },

@@ -60,6 +60,8 @@ function entry(name: string, href: string): CourtIndexEntry {
     address: null,
     neighborhood: null,
     city: null,
+    lat: 60.17,
+    lon: 24.94,
     amenities: { lighting: null, freeUse: null },
   };
 }
@@ -158,10 +160,10 @@ test("the sort order changes the city list and keeps courts without a city last"
   expect(sort).toHaveValue("most");
   expect(names()).toEqual(["Helsinki", "Espoo", "Turku", copy.cityUnknown]);
 
-  fireEvent.change(sort, { target: { value: "a-o" } });
+  fireEvent.change(sort, { target: { value: "a-z" } });
   expect(names()).toEqual(["Espoo", "Helsinki", "Turku", copy.cityUnknown]);
 
-  fireEvent.change(sort, { target: { value: "o-a" } });
+  fireEvent.change(sort, { target: { value: "z-a" } });
   expect(names()).toEqual(["Turku", "Helsinki", "Espoo", copy.cityUnknown]);
 
   fireEvent.change(sort, { target: { value: "least" } });
@@ -175,6 +177,9 @@ test("the sort order changes the city list and keeps courts without a city last"
       .map((option) => option.textContent),
   ).toEqual(["Eniten kenttiä", "Vähiten kenttiä", "A–Ö", "Ö–A"]);
   expect(screen.getByText("Järjestä")).toBeVisible();
+  // The sort comes before the search, as on a city page where the search is not always shown.
+  const search = screen.getByRole("searchbox", { name: copy.allCourtsCities });
+  expect(sort.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
   fireEvent.change(screen.getByRole("searchbox", { name: copy.allCourtsCities }), {
     target: { value: "u" },

@@ -1,7 +1,8 @@
 "use client";
 
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { useCopy } from "@/components/brand/LocaleProvider";
+import type { Copy } from "@/lib/copy";
 import { searchText } from "@/lib/courts";
 
 /** City list starts here. */
@@ -57,6 +58,41 @@ export function SearchBox({
         ) : null}
       </div>
     </div>
+  );
+}
+
+/** "Järjestä" with a dropdown. Sits before a `SearchBox` and matches its height. */
+export function SortSelect<T extends keyof Copy["citySortOptions"]>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T;
+  options: readonly T[];
+  onChange: (value: T) => void;
+}) {
+  const copy = useCopy();
+  return (
+    <label className="flex shrink-0 items-center gap-2">
+      <span className="text-sm font-medium text-ink-muted">{copy.citySort}</span>
+      <span className="relative block flex-1">
+        <select
+          value={value}
+          onChange={(event) => onChange(event.target.value as T)}
+          className="h-12 w-full appearance-none rounded-2xl border border-white/25 bg-asphalt py-0 pr-9 pl-3 text-base text-white outline-none focus:border-gold/50 focus:ring-2 focus:ring-gold/60 sm:text-sm"
+        >
+          {options.map((option) => (
+            <option key={option} value={option}>
+              {copy.citySortOptions[option]}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-ink-muted"
+        />
+      </span>
+    </label>
   );
 }
 
