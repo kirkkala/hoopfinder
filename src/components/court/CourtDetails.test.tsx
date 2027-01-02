@@ -158,6 +158,41 @@ test("a court page links to this court on the map under the minimap", () => {
   expect(location.compareDocumentPosition(map) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 });
 
+test("a visitor without a location can ask for the distance to the court", async () => {
+  // About 1.1 km south of the court.
+  const getCurrentPosition = vi.fn((onFix: PositionCallback) =>
+    onFix({ coords: { latitude: 60.17, longitude: 24.94 } } as GeolocationPosition),
+  );
+  Object.defineProperty(navigator, "geolocation", {
+    configurable: true,
+    value: { getCurrentPosition },
+  });
+  try {
+    render(
+      <CourtDetails
+        court={court}
+        fetchedAtBySource={{}}
+        sourceFetchedAt={null}
+        photos={[]}
+        cityName="Helsinki"
+        cityPageHref="/koripallokentat/helsinki"
+      />,
+    );
+
+    const ask = await screen.findByRole("button", { name: copy.showDistance });
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+    expect(screen.queryByText(`${copy.distanceAway}:`)).not.toBeInTheDocument();
+
+    fireEvent.click(ask);
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText(`${copy.distanceAway}:`)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: copy.showDistance })).not.toBeInTheDocument();
+  } finally {
+    Reflect.deleteProperty(navigator, "geolocation");
+    localStorage.removeItem("hoopfinder-located");
+  }
+});
+
 test("add photo sits with edit and opens the gallery form", () => {
   render(<CourtDetails court={court} fetchedAtBySource={{}} sourceFetchedAt={null} photos={[]} />);
 
