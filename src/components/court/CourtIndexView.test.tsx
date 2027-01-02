@@ -177,6 +177,9 @@ test("the sort order changes the city list and keeps courts without a city last"
       .map((option) => option.textContent),
   ).toEqual(["Eniten kenttiä", "Vähiten kenttiä", "A–Ö", "Ö–A"]);
   expect(screen.getByText("Järjestä")).toBeVisible();
+  // The sort comes before the search, as on a city page where the search is not always shown.
+  const search = screen.getByRole("searchbox", { name: copy.allCourtsCities });
+  expect(sort.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
   fireEvent.change(screen.getByRole("searchbox", { name: copy.allCourtsCities }), {
     target: { value: "u" },

@@ -103,6 +103,7 @@ export function CityCourtsView({
           </p>
         ) : null}
         <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+          <SortSelect value={sort} options={COURT_SORTS} onChange={changeSort} />
           {showSearch ? (
             <div className="min-w-0 flex-1">
               <SearchBox
@@ -114,7 +115,6 @@ export function CityCourtsView({
               />
             </div>
           ) : null}
-          <SortSelect value={sort} options={COURT_SORTS} onChange={changeSort} />
         </div>
         {locationNote ? (
           <p role="status" className="mt-2 text-sm text-ink-muted">

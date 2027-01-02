@@ -144,6 +144,8 @@ test("search appears only after 10 courts and filters the list", () => {
   );
 
   const search = screen.getByRole("searchbox", { name: copy.cityCourtSearch });
+  const sort = screen.getByRole("combobox", { name: copy.citySort });
+  expect(sort.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   fireEvent.change(search, { target: { value: "jarven" } });
   expect(screen.getByRole("link", { name: /Järvenpään kenttä/ })).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /Kenttä 1/ })).not.toBeInTheDocument();

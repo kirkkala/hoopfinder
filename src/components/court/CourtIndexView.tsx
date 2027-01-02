@@ -76,10 +76,10 @@ export function CourtIndexView({
           ref={searchRef}
           className="sticky top-[var(--app-header-height,3.5rem)] z-30 -mx-4 mt-2 flex flex-col gap-2 border-b border-white/10 bg-asphalt px-4 py-3 sm:-mx-6 sm:flex-row sm:items-center sm:gap-3 sm:px-6"
         >
+          <SortSelect value={sort} options={CITY_SORTS} onChange={setSort} />
           <div className="min-w-0 flex-1">
             <CitySelect query={query} onQueryChange={setQuery} />
           </div>
-          <SortSelect value={sort} options={CITY_SORTS} onChange={setSort} />
         </div>
         {visibleGroups.length > 0 ? (
           <ul id={COURT_LIST_ID} className="mt-6" style={{ scrollMarginTop: searchHeight }}>

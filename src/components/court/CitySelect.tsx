@@ -61,7 +61,7 @@ export function SearchBox({
   );
 }
 
-/** "Järjestä" with a dropdown. Sits beside a `SearchBox` and matches its height. */
+/** "Järjestä" with a dropdown. Sits before a `SearchBox` and matches its height. */
 export function SortSelect<T extends keyof Copy["citySortOptions"]>({
   value,
   options,
