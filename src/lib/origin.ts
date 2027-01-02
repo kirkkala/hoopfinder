@@ -1,11 +1,15 @@
 "use client";
 
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { Coordinates } from "@/lib/geo";
 
 export type LocationStatus = "idle" | "pending" | "granted" | "denied" | "unavailable";
 
 const ORIGIN_KEY = "hoopfinder-origin";
+/** Set in this browser once the visitor has shared a location. Cleared when they block it. */
+const LOCATED_KEY = "hoopfinder-located";
+/** `GeolocationPositionError.PERMISSION_DENIED` */
+const PERMISSION_DENIED = 1;
 const listeners = new Set<() => void>();
 let snapshot: { raw: string | null; value: Coordinates | null } | undefined;
 
@@ -68,17 +72,72 @@ export function requestOrigin(onStatus: (status: Exclude<LocationStatus, "idle">
         lat: position.coords.latitude,
         lon: position.coords.longitude,
       });
+      rememberLocated(true);
       onStatus("granted");
     },
-    () => onStatus("denied"),
+    (error) => {
+      // A timeout or a missing signal is not a refusal. Only a refusal stops the automatic requests.
+      if (error.code !== PERMISSION_DENIED) {
+        onStatus("unavailable");
+        return;
+      }
+      rememberLocated(false);
+      onStatus("denied");
+    },
     { enableHighAccuracy: true, timeout: 10_000 },
   );
 }
 
-export function useLocationStatus() {
+function rememberLocated(located: boolean) {
+  try {
+    if (located) localStorage.setItem(LOCATED_KEY, "1");
+    else localStorage.removeItem(LOCATED_KEY);
+  } catch {
+    // Ignore quota / private-mode failures.
+  }
+}
+
+function hasLocatedBefore(): boolean {
+  try {
+    return localStorage.getItem(LOCATED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * True when the location can be fetched without the visitor pressing the button:
+ * the browser already allows it, or the visitor has shared a location here before.
+ * A first-time visitor is never asked on page load.
+ */
+export async function canLocateOnEntry(): Promise<boolean> {
+  if (!navigator.geolocation) return false;
+  let state: PermissionState | null = null;
+  try {
+    state = (await navigator.permissions.query({ name: "geolocation" })).state;
+  } catch {
+    // The browser cannot tell. The saved choice decides.
+  }
+  if (state === "denied") return false;
+  return state === "granted" || hasLocatedBefore();
+}
+
+/** Pass `auto` to fetch the location on entry for a visitor who has allowed it before. */
+export function useLocationStatus({ auto = false }: { auto?: boolean } = {}) {
   const origin = useOrigin();
   const [status, setStatus] = useState<LocationStatus>("idle");
   const resolved: LocationStatus = status === "idle" && origin ? "granted" : status;
+
+  useEffect(() => {
+    if (!auto) return;
+    let cancelled = false;
+    void canLocateOnEntry().then((allowed) => {
+      if (allowed && !cancelled) requestOrigin(setStatus);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [auto]);
 
   const request = useCallback(() => {
     requestOrigin(setStatus);

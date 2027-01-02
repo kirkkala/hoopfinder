@@ -60,6 +60,8 @@ function entry(name: string, href: string): CourtIndexEntry {
     address: null,
     neighborhood: null,
     city: null,
+    lat: 60.17,
+    lon: 24.94,
     amenities: { lighting: null, freeUse: null },
   };
 }
@@ -93,9 +95,11 @@ test("lists each city as a link and leaves the courts for the city page", () => 
   expect(map).toHaveAttribute("href", "/kartta");
 
   expect(
-    screen.getByText(/Palvelussa on 3 ulkokoripallokenttää yhdellä paikkakunnalla/),
+    screen.getByText(
+      /Hoop Finderissa on 3 ulkokoripallokenttää yhdellä paikkakunnalla ympäri Suomen/,
+    ),
   ).toBeInTheDocument();
-  expect(screen.getByText(copy.allCourtsLead)).toBeInTheDocument();
+  expect(screen.queryByText(copy.allCourtsLead)).not.toBeInTheDocument();
 
   const helsinki = screen.getByRole("link", { name: "Helsinki (2 kenttää)" });
   const other = screen.getByRole("link", { name: `${copy.cityUnknown} (1 kenttä)` });
@@ -119,6 +123,68 @@ test("the city search hides cities that do not match", () => {
   fireEvent.change(search, { target: { value: "zzz" } });
   expect(screen.getByText(copy.citySearchEmpty)).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /Helsinki/ })).not.toBeInTheDocument();
+});
+
+test("the sort order changes the city list and keeps courts without a city last", () => {
+  const cities: CourtIndexGroup[] = [
+    {
+      city: "Espoo",
+      anchor: "espoo",
+      pageHref: null,
+      courts: [entry("A", "/koripallokentat/espoo/l1")],
+    },
+    groups[0],
+    {
+      city: "Turku",
+      anchor: "turku",
+      pageHref: null,
+      courts: [entry("B", "/koripallokentat/turku/l4")],
+    },
+    {
+      ...groups[1],
+      courts: [
+        entry("C", "/koripallokentat/muu/l5"),
+        entry("D", "/koripallokentat/muu/l6"),
+        entry("E", "/koripallokentat/muu/l7"),
+      ],
+    },
+  ];
+  render(<CourtIndexView groups={cities} fetchedAtBySource={{}} />);
+  const list = screen.getByRole("list");
+  const names = () =>
+    within(list)
+      .getAllByRole("link")
+      .map((link) => link.textContent?.split(" (")[0]);
+  const sort = screen.getByRole("combobox", { name: copy.citySort });
+
+  expect(sort).toHaveValue("most");
+  expect(names()).toEqual(["Helsinki", "Espoo", "Turku", copy.cityUnknown]);
+
+  fireEvent.change(sort, { target: { value: "a-z" } });
+  expect(names()).toEqual(["Espoo", "Helsinki", "Turku", copy.cityUnknown]);
+
+  fireEvent.change(sort, { target: { value: "z-a" } });
+  expect(names()).toEqual(["Turku", "Helsinki", "Espoo", copy.cityUnknown]);
+
+  fireEvent.change(sort, { target: { value: "least" } });
+  expect(names()).toEqual(["Espoo", "Turku", "Helsinki", copy.cityUnknown]);
+
+  fireEvent.change(sort, { target: { value: "most" } });
+  expect(names()).toEqual(["Helsinki", "Espoo", "Turku", copy.cityUnknown]);
+  expect(
+    within(sort)
+      .getAllByRole("option")
+      .map((option) => option.textContent),
+  ).toEqual(["Eniten kenttiä", "Vähiten kenttiä", "A–Ö", "Ö–A"]);
+  expect(screen.getByText("Järjestä")).toBeVisible();
+  // The sort comes before the search, as on a city page where the search is not always shown.
+  const search = screen.getByRole("searchbox", { name: copy.allCourtsCities });
+  expect(sort.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+  fireEvent.change(screen.getByRole("searchbox", { name: copy.allCourtsCities }), {
+    target: { value: "u" },
+  });
+  expect(names()).toEqual(["Turku", copy.cityUnknown]);
 });
 
 test("a court card shows the pending spinner after its open label", () => {

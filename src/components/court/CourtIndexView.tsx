@@ -12,15 +12,19 @@ import {
   CitySelect,
   COURT_LIST_ID,
   cityMatchesQuery,
+  SortSelect,
 } from "@/components/court/CitySelect";
 import { CourtBadges } from "@/components/explorer/CourtBadges";
 import { CourtHeading } from "@/components/explorer/CourtHeading";
 import type { FetchedAtBySource } from "@/lib/catalog";
 import {
+  CITY_SORTS,
+  type CitySort,
   type CourtIndexEntry,
   type CourtIndexGroup,
   cityIndexHref,
   indexListFacts,
+  sortCityGroups,
 } from "@/lib/court-index";
 
 const searchHeight = `var(${CITY_SEARCH_HEIGHT}, 0px)`;
@@ -36,7 +40,8 @@ export function CourtIndexView({
   const facts = indexListFacts(groups);
   const [query, setQuery] = useState("");
   const searchRef = useRef<HTMLDivElement>(null);
-  const visibleGroups = groups.filter((group) =>
+  const [sort, setSort] = useState<CitySort>("most");
+  const visibleGroups = sortCityGroups(groups, sort).filter((group) =>
     cityMatchesQuery(group.city ?? copy.cityUnknown, query),
   );
 
@@ -67,12 +72,14 @@ export function CourtIndexView({
         <p className="mt-2 text-sm leading-6 text-ink-muted">
           {copy.allCourtsIntro(facts.courts, facts.places, facts.lit, facts.closed)}
         </p>
-        <p className="mt-2 text-sm leading-6 text-ink-muted">{copy.allCourtsLead}</p>
         <div
           ref={searchRef}
-          className="sticky top-[var(--app-header-height,3.5rem)] z-30 -mx-4 mt-2 border-b border-white/10 bg-asphalt px-4 py-3 sm:-mx-6 sm:px-6"
+          className="sticky top-[var(--app-header-height,3.5rem)] z-30 -mx-4 mt-2 flex flex-col gap-2 border-b border-white/10 bg-asphalt px-4 py-3 sm:-mx-6 sm:flex-row sm:items-center sm:gap-3 sm:px-6"
         >
-          <CitySelect query={query} onQueryChange={setQuery} />
+          <SortSelect value={sort} options={CITY_SORTS} onChange={setSort} />
+          <div className="min-w-0 flex-1">
+            <CitySelect query={query} onQueryChange={setQuery} />
+          </div>
         </div>
         {visibleGroups.length > 0 ? (
           <ul id={COURT_LIST_ID} className="mt-6" style={{ scrollMarginTop: searchHeight }}>
@@ -101,7 +108,11 @@ export function CourtIndexView({
   );
 }
 
-export function CourtIndexCard({ court }: { court: CourtIndexEntry }) {
+export function CourtIndexCard({
+  court,
+}: {
+  court: CourtIndexEntry & { distanceKm?: number | null };
+}) {
   const copy = useCopy();
   return (
     <li>

@@ -63,7 +63,7 @@ export default async function HomePage({
         // biome-ignore lint/security/noDangerouslySetInnerHtml: JSON-LD is built from our own site copy
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <HomeView fetchedAtBySource={fetchedAtBySource} />
+      <HomeView fetchedAtBySource={fetchedAtBySource} courtCount={courtCount} />
     </>
   );
 }

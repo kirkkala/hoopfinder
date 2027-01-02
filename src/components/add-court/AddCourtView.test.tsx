@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { beforeAll, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { getCopy } from "@/lib/copy";
 import { AddCourtView } from "./AddCourtView";
 
@@ -82,6 +82,8 @@ beforeEach(() => {
     }),
   );
 });
+
+afterEach(cleanup);
 
 function posts() {
   const fetchMock = vi.mocked(fetch);
@@ -202,4 +204,51 @@ test("keeps save off the first step and asks for the surface before sending", as
     surfaceMaterial: ["asphalt"],
   });
   expect(push).toHaveBeenCalled();
+});
+
+test("a pin asks the database, and a failure stops the visitor before the form", async () => {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("/api/database")) return Response.json({ ok: false });
+    if (url.includes("/api/places/reverse")) return Response.json({ address: null });
+    return Response.json({ courts: [] });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const databaseCalls = () =>
+    fetchMock.mock.calls.filter((call) => String(call[0]).includes("/api/database"));
+
+  render(<AddCourtView fetchedAtBySource={{}} />);
+  fireEvent.click(screen.getByRole("button", { name: copy.okBroCta }));
+  // Opening the page alone asks nothing.
+  expect(databaseCalls()).toHaveLength(0);
+
+  fireEvent.click(screen.getByRole("button", { name: "place pin" }));
+  expect(databaseCalls()).toHaveLength(1);
+
+  expect(await screen.findByText(copy.databaseUnavailable)).toBeInTheDocument();
+  expect(screen.getByText(copy.addCourtDatabaseBody)).toBeInTheDocument();
+});
+
+test("a working database is asked once, however many pins are placed", async () => {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.includes("/api/database")) return Response.json({ ok: true });
+    if (url.includes("/api/places/reverse")) return Response.json({ address: null });
+    return Response.json({ courts: [] });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const databaseCalls = () =>
+    fetchMock.mock.calls.filter((call) => String(call[0]).includes("/api/database"));
+
+  render(<AddCourtView fetchedAtBySource={{}} />);
+  fireEvent.click(screen.getByRole("button", { name: copy.okBroCta }));
+  fireEvent.click(screen.getByRole("button", { name: "place pin" }));
+  await waitFor(() => expect(databaseCalls()).toHaveLength(1));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  fireEvent.click(screen.getByRole("button", { name: "place pin" }));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+
+  expect(databaseCalls()).toHaveLength(1);
+  expect(screen.queryByText(copy.databaseUnavailable)).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: copy.addCourt })).toBeInTheDocument();
 });

@@ -80,6 +80,7 @@ export function AddCourtView({ fetchedAtBySource }: { fetchedAtBySource: Fetched
   const nameInputRef = useRef<HTMLInputElement>(null);
   const detailsHeadingRef = useRef<HTMLParagraphElement>(null);
   const formStepRef = useRef(formStep);
+  const databaseOk = useRef(false);
 
   useEffect(() => {
     if (!infoOpen) return;
@@ -217,6 +218,26 @@ export function AddCourtView({ fetchedAtBySource }: { fetchedAtBySource: Fetched
     setDraftStep("confirm");
     setMapAlert(null);
     setError(null);
+    if (!databaseOk.current) void checkDatabase();
+  }
+
+  /**
+   * Asked on the first pin, before the visitor fills in the form. Only a person places a pin,
+   * so a crawler on this page never wakes the database.
+   */
+  async function checkDatabase() {
+    try {
+      const response = await fetch("/api/database", { cache: "no-store" });
+      const payload = (await response.json()) as { ok?: boolean };
+      if (payload.ok !== false) {
+        databaseOk.current = payload.ok === true;
+        return;
+      }
+    } catch {
+      // No answer says nothing about the database. The save reports its own error.
+      return;
+    }
+    showAlert("database");
   }
 
   useEffect(() => {
@@ -332,6 +353,10 @@ export function AddCourtView({ fetchedAtBySource }: { fetchedAtBySource: Fetched
         "on-water": {
           title: copy.addCourtOnWater,
           body: copy.addCourtOnWaterBody,
+        },
+        database: {
+          title: copy.databaseUnavailable,
+          body: copy.addCourtDatabaseBody,
         },
       }[mapAlert]
     : null;

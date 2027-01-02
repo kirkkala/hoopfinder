@@ -51,7 +51,8 @@ const CONFIRM_OFFSET: Offset = {
   right: [-8, -18],
 };
 
-export type AddCourtMapAlert = "zoom" | "too-close" | "outside-finland" | "on-water";
+/** The map raises the first four. The view raises "database" when a save would fail. */
+export type AddCourtMapAlert = "zoom" | "too-close" | "outside-finland" | "on-water" | "database";
 
 function readSavedView(): { latitude: number; longitude: number; zoom: number } | null {
   try {

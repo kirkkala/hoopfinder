@@ -11,6 +11,7 @@ import {
   publicCourtId,
   searchText,
 } from "@/lib/courts";
+import { type Coordinates, haversineKm } from "@/lib/geo";
 
 export type CourtIndexEntry = {
   href: string;
@@ -20,6 +21,8 @@ export type CourtIndexEntry = {
   address: string | null;
   neighborhood: string | null;
   city: string | null;
+  lat: number;
+  lon: number;
   source?: ExplorerCourt["source"];
   emailConfirmed?: boolean;
   amenities: Pick<Court["amenities"], "lighting" | "freeUse">;
@@ -47,7 +50,17 @@ export type CourtIndexGroup = {
 
 type IndexCourt = Pick<
   ExplorerCourt,
-  "id" | "source" | "name" | "nameFi" | "status" | "address" | "neighborhood" | "city" | "amenities"
+  | "id"
+  | "source"
+  | "name"
+  | "nameFi"
+  | "status"
+  | "address"
+  | "neighborhood"
+  | "city"
+  | "lat"
+  | "lon"
+  | "amenities"
 > & { emailConfirmed?: boolean };
 
 /**
@@ -78,6 +91,8 @@ export function courtIndex(courts: Court[], submitted: ExplorerCourt[] = []): Co
           address: court.address,
           neighborhood: court.neighborhood,
           city: court.city,
+          lat: court.lat,
+          lon: court.lon,
           source: court.source,
           ...(court.emailConfirmed === undefined ? {} : { emailConfirmed: court.emailConfirmed }),
           amenities: court.amenities,
@@ -110,6 +125,8 @@ function addCourt(byCity: Map<string | null, CityBucket>, page: IndexCourt, from
     address,
     neighborhood: page.neighborhood,
     city,
+    lat: page.lat,
+    lon: page.lon,
     source: page.source,
     ...(page.emailConfirmed === undefined ? {} : { emailConfirmed: page.emailConfirmed }),
     amenities: {
@@ -170,6 +187,51 @@ export function cityAreas(courts: Pick<CourtIndexEntry, "neighborhood">[]): stri
     if (!seen.has(key)) seen.set(key, name);
   }
   return [...seen.values()].sort((a, b) => a.localeCompare(b, "fi"));
+}
+
+export const CITY_SORTS = ["most", "least", "a-z", "z-a"] as const;
+export type CitySort = (typeof CITY_SORTS)[number];
+
+/**
+ * City list in the chosen order. `groups` arrive from A to Ö.
+ * Cities with the same count stay from A to Ö. Courts without a city are always last.
+ */
+export function sortCityGroups<T extends Pick<CourtIndexGroup, "city" | "courts">>(
+  groups: T[],
+  sort: CitySort,
+): T[] {
+  if (sort === "a-z") return groups;
+  const named = groups.filter((group) => group.city !== null);
+  const unnamed = groups.filter((group) => group.city === null);
+  if (sort === "z-a") named.reverse();
+  if (sort === "most") named.sort((a, b) => b.courts.length - a.courts.length);
+  if (sort === "least") named.sort((a, b) => a.courts.length - b.courts.length);
+  return [...named, ...unnamed];
+}
+
+export const COURT_SORTS = ["nearest", "a-z", "z-a"] as const;
+export type CourtSort = (typeof COURT_SORTS)[number];
+
+export type CourtIndexEntryWithDistance = CourtIndexEntry & { distanceKm: number | null };
+
+/**
+ * A city's courts in the chosen order, each with its distance from `origin` when that is known.
+ * `courts` arrive from A to Ö. "nearest" keeps that order until there is an origin.
+ */
+export function sortCityCourts(
+  courts: CourtIndexEntry[],
+  sort: CourtSort,
+  origin: Coordinates | null,
+): CourtIndexEntryWithDistance[] {
+  const measured = courts.map((court) => ({
+    ...court,
+    distanceKm: origin ? haversineKm(origin, court) : null,
+  }));
+  if (sort === "z-a") return measured.reverse();
+  if (sort === "nearest") {
+    return measured.sort((a, b) => (a.distanceKm ?? 0) - (b.distanceKm ?? 0));
+  }
+  return measured;
 }
 
 /** Totals for the city list. Places skip courts that have no city. */

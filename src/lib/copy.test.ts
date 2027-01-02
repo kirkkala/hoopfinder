@@ -40,7 +40,7 @@ test("interpolated copy includes the value it is given", () => {
     expect(copy.padCount(4)).toContain("4");
     expect(copy.addCourtMissing("nimi")).toContain("nimi");
     expect(copy.allCourtsIntro(12, 4, 3, 1)).toContain("12");
-    expect(copy.cityCourtsIntro(2, 1, 0)).toContain("2");
+    expect(copy.cityCourtsIntro(2, 1, 0, { name: "Espoo", locative: "Espoossa" })).toContain("2");
     expect(copy.cityAreasLine(["Malmi"])).toContain("Malmi");
     expect(copy.cityCourtCount(265)).toContain("265");
     expect(copy.cityOgCaption(2)).toContain("2");
@@ -49,13 +49,32 @@ test("interpolated copy includes the value it is given", () => {
 
 test("court list text uses the counts and leaves out unknown lighting", () => {
   expect(getCopy("fi").allCourtsIntro(1, 1, 0, 0)).toBe(
-    "Palvelussa on 1 ulkokoripallokenttä yhdellä paikkakunnalla.",
+    "Hoop Finderissa on 1 ulkokoripallokenttä yhdellä paikkakunnalla ympäri Suomen.",
   );
   expect(getCopy("fi").allCourtsIntro(3, 2, 1, 2)).toBe(
-    "Palvelussa on 3 ulkokoripallokenttää 2 paikkakunnalla. Niistä 1 on merkitty valaistuksi ja 2 on tilapäisesti kiinni.",
+    "Hoop Finderissa on 3 ulkokoripallokenttää 2 paikkakunnalla ympäri Suomen. Valaistus on ainakin 1 kentällä, ja 2 kenttää on tilapäisesti suljettu.",
   );
-  expect(getCopy("en").cityCourtsIntro(2, 1, 1)).toBe(
-    "The list has 2 outdoor basketball courts. Of those, 1 is marked as lit and 1 is temporarily closed. Open a court to see the details and the map.",
+  expect(getCopy("en").cityCourtsIntro(2, 1, 1, { name: "Espoo", locative: "Espoossa" })).toBe(
+    "Espoo has 2 outdoor basketball courts. At least 1 has lighting, and 1 is temporarily closed. Open a court to see the details and the map.",
+  );
+  const espoo = { name: "Espoo", locative: "Espoossa" };
+  const unknown = { name: null, locative: null };
+  expect(getCopy("fi").cityCourtsIntro(2, 1, 0, espoo)).toBe(
+    "Espoossa on 2 ulkokoripallokenttää. Valaistus on ainakin 1 kentällä. Avaa kenttä listalta nähdäksesi lisää tietoja sekä sijainnin kartalla.",
+  );
+  expect(getCopy("fi").cityCourtsTotal(1, espoo)).toBe("Espoossa on 1 ulkokoripallokenttä.");
+  expect(getCopy("fi").cityCourtsTotal(3, { name: "Koski Tl", locative: null })).toBe(
+    "3 ulkokoripallokenttää.",
+  );
+  expect(getCopy("fi").cityCourtsTotal(1, unknown)).toBe("1 ulkokoripallokenttä.");
+  expect(getCopy("fi").cityCourtsCountHeading(253, espoo)).toBe("253 koripallokenttää Espoossa");
+  expect(getCopy("fi").cityCourtsCountHeading(1, espoo)).toBe("1 koripallokenttä Espoossa");
+  expect(getCopy("en").cityCourtsCountHeading(253, espoo)).toBe("253 basketball courts in Espoo");
+  expect(getCopy("fi").cityCourtsCountHeading(3, { name: "Koski Tl", locative: null })).toBeNull();
+  expect(getCopy("en").cityCourtsCountHeading(3, unknown)).toBeNull();
+  expect(getCopy("en").cityCourtsTotal(1, unknown)).toBe("1 outdoor basketball court.");
+  expect(getCopy("fi").cityCourtsDetails(0, 0)).toBe(
+    "Avaa kenttä listalta nähdäksesi lisää tietoja sekä sijainnin kartalla.",
   );
   expect(getCopy("fi").cityAreasLine(["Matinkylä", "Tapiola"])).toBe(
     "Alueita: Matinkylä ja Tapiola.",

@@ -101,9 +101,10 @@ export function CourtExplorer({
   const [courts, setCourts] = useState<ExplorerCourt[]>([]);
   const [courtsReady, setCourtsReady] = useState(false);
   const [query, setQuery] = useState("");
-  const { origin, status: locationStatus, request } = useLocationStatus();
+  const { origin, status: locationStatus, request } = useLocationStatus({ auto: true });
   const [locateSeq, setLocateSeq] = useState(0);
-  const skipInitialOrigin = useRef(true);
+  // Only a press of the locate button moves the map. A location fetched on entry does not.
+  const flyToNextOrigin = useRef(false);
   const [pickedId, setPickedId] = useState<string | null | undefined>(undefined);
   const [mapBounds, setMapBounds] = useState<MapBounds | null>(null);
   const [place, setPlace] = useState<PlaceMatch | null>(null);
@@ -136,11 +137,9 @@ export function CourtExplorer({
   }, [focusedId]);
 
   useEffect(() => {
-    if (skipInitialOrigin.current) {
-      skipInitialOrigin.current = false;
-      return;
-    }
-    if (origin) setLocateSeq((n) => n + 1);
+    if (!origin || !flyToNextOrigin.current) return;
+    flyToNextOrigin.current = false;
+    setLocateSeq((n) => n + 1);
   }, [origin]);
 
   const searching = query.trim().length >= 2;
@@ -224,6 +223,7 @@ export function CourtExplorer({
       return;
     }
 
+    flyToNextOrigin.current = true;
     request();
   }
 

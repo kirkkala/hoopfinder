@@ -1,4 +1,4 @@
-# Hoop Finder beta 28
+# Hoop Finder beta 29
 
 Outdoor basketball courts across Finland — find a hoop, go out and play.
 
