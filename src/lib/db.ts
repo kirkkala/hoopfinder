@@ -41,8 +41,8 @@ export function isDatabaseUnavailable(): boolean {
 }
 
 /**
- * Asks the database now. For a page whose long form ends in a save:
- * `isDatabaseUnavailable` alone only knows about queries that have already failed.
+ * Asks the database now, which wakes it when it sleeps. Call it only after a visitor's own action,
+ * never while rendering a page. `isDatabaseUnavailable` only knows about queries that already failed.
  */
 export async function databaseResponds(): Promise<boolean> {
   return (await withDb((sql) => sql`SELECT 1`)) !== null;

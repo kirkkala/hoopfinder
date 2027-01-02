@@ -399,6 +399,10 @@ const messages = {
     fi: "Tietokantaan ei saada yhteyttä.",
     en: "Can't reach the database.",
   },
+  addCourtDatabaseBody: {
+    fi: "Kenttää ei voi juuri nyt lisätä. Yritä hetken kuluttua uudelleen.",
+    en: "A court can't be added right now. Try again in a moment.",
+  },
   addPhoto: { fi: "Lisää kuva", en: "Add photo" },
   photoGuide: {
     fi: "Lisää kuvia kentästä. Älä lisää kuvia ihmisistä ellet ole saaneet heiltä kuvauslupaa. Ylläpito pidättää oikeuden poistaa sopimattomat kuvat.",

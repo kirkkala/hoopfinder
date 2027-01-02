@@ -6,7 +6,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/api/", "/admin", "/login"],
+      // "/add" also covers the confirmation links under it, which write to the database.
+      disallow: ["/api/", "/admin", "/login", "/add"],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,
     host: new URL(SITE_URL).host,
